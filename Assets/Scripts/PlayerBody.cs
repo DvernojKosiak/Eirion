@@ -160,7 +160,11 @@ public class PlayerBody : MonoBehaviour
         Vector3 la = transform.InverseTransformDirection(accel);
         Vector2 flat = new Vector2(lv.x, lv.z);
         float speed = flat.magnitude;
-        bool grounded = Mathf.Abs(vel.y) < 1.5f;
+        // на земле ли: у себя — по самому движению (на лестнице и склоне скорость вверх-вниз большая,
+        // раньше это принималось за прыжок — ноги замирали, и герой скользил); у чужих — с поправкой на склон
+        bool grounded = local && movement != null && movement.enabled
+            ? movement.GroundedRecently
+            : Mathf.Abs(vel.y) < 1.5f + new Vector2(vel.x, vel.z).magnitude * 0.9f;
         air = Mathf.MoveTowards(air, grounded ? 0f : 1f, dt * 5f);
 
         // наклон: тело «отстаёт» от ускорения, на бегу чуть вперёд; пружина — откинуло и выпрямилось
@@ -277,16 +281,6 @@ public class PlayerBody : MonoBehaviour
         if (local && CarryR.HasValue && !dead && (tool == null || !tool.gameObject.activeInHierarchy))
             Reach(torso.InverseTransformPoint(CarryR.Value) - armR.localPosition, out aR, out eR);
 
-        // лазание: руки над головой по очереди перехватывают стену, ноги упираются и толкают
-        if (local && movement != null && movement.IsClimbing && !dead)
-        {
-            float cp = movement.ClimbPhase;
-            float a1 = Mathf.Sin(cp), a2 = Mathf.Sin(cp + Mathf.PI);
-            aL = Quaternion.Euler(-150f + a1 * 25f, 0f, -15f); eL = Quaternion.Euler(-30f - a1 * 25f, 0f, 0f);
-            aR = Quaternion.Euler(-150f + a2 * 25f, 0f, 15f);  eR = Quaternion.Euler(-30f - a2 * 25f, 0f, 0f);
-            tL = Quaternion.Euler(-50f + a2 * 30f, 0f, 0f); kL = Quaternion.Euler(70f + a2 * 25f, 0f, 0f);
-            tR = Quaternion.Euler(-50f + a1 * 30f, 0f, 0f); kR = Quaternion.Euler(70f + a1 * 25f, 0f, 0f);
-        }
         // залезает на уступ: руки упираются в край и выжимают тело, нога закидывается наверх
         if (local && movement != null && movement.IsMantling && !dead)
         {

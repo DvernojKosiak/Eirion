@@ -41,6 +41,7 @@ public static class EnemyBody
 {
     public static BodyPart[] Build(Transform vis, EnemyKind kind, Material body, Material eye, Material glow)
     {
+        if (kind == EnemyKind.Dragon) return BuildDragon(vis, body, eye);
         var parts = new BodyPart[7];
         bool brute = kind == EnemyKind.Brute;
 
@@ -94,6 +95,57 @@ public static class EnemyBody
             BodyPart sack = Pivot(torso.transform, BodyPartType.Sack, new Vector3(0f, 0.45f, -0.42f), Vector3.zero);
             Prim(sack.transform, PrimitiveType.Sphere, Vector3.zero, new Vector3(0.6f, 0.6f, 0.5f), Vector3.zero, glow, true);
             parts[(int)BodyPartType.Sack] = sack;
+        }
+        return parts;
+    }
+
+    // Дракон (виверна): длинное тело с хвостом, шея с рогатой головой, крылья (это его «руки») и две лапы.
+    // Нос смотрит по +Z. Тело на высоте 2.2 м, размах крыльев ~16 м.
+    static BodyPart[] BuildDragon(Transform vis, Material body, Material eye)
+    {
+        var parts = new BodyPart[7];
+        BodyPart torso = Pivot(vis, BodyPartType.Torso, new Vector3(0f, 2.2f, 0f), Vector3.zero);
+        Prim(torso.transform, PrimitiveType.Capsule, Vector3.zero, new Vector3(1.5f, 2.3f, 1.6f), new Vector3(90f, 0f, 0f), body, true);
+        Prim(torso.transform, PrimitiveType.Sphere, new Vector3(0f, 0.1f, 1.4f), new Vector3(1.7f, 1.5f, 1.8f), Vector3.zero, body, true);
+        for (int i = 0; i < 5; i++)
+            Prim(torso.transform, PrimitiveType.Cube, new Vector3(0f, 0.78f - i * 0.04f, 1.4f - i * 0.8f), new Vector3(0.12f, 0.5f, 0.25f), new Vector3(-30f, 0f, 0f), body, false);
+        for (int i = 0; i < 5; i++)
+        {
+            float k = 1f - i * 0.16f;
+            Prim(torso.transform, PrimitiveType.Cube, new Vector3(0f, -0.1f - i * 0.08f, -2.4f - i * 1.1f), new Vector3(0.9f * k, 0.7f * k, 1.3f), new Vector3(-4f, 0f, 0f), body, true);
+        }
+        Prim(torso.transform, PrimitiveType.Cube, new Vector3(0f, -0.5f, -8.1f), new Vector3(0.7f, 0.08f, 0.9f), new Vector3(0f, 45f, 0f), body, false); // жало хвоста
+        parts[(int)BodyPartType.Torso] = torso;
+
+        BodyPart head = Pivot(torso.transform, BodyPartType.Head, new Vector3(0f, 0.5f, 2.2f), new Vector3(-35f, 0f, 0f));
+        Prim(head.transform, PrimitiveType.Capsule, new Vector3(0f, 0.7f, 0f), new Vector3(0.6f, 0.8f, 0.6f), Vector3.zero, body, true);      // шея
+        Prim(head.transform, PrimitiveType.Cube, new Vector3(0f, 1.4f, 0.75f), new Vector3(0.8f, 0.6f, 1.4f), new Vector3(35f, 0f, 0f), body, true);
+        Prim(head.transform, PrimitiveType.Cube, new Vector3(0f, 1.05f, 0.85f), new Vector3(0.7f, 0.18f, 1.1f), new Vector3(45f, 0f, 0f), body, false); // челюсть
+        Prim(head.transform, PrimitiveType.Sphere, new Vector3(-0.3f, 1.6f, 1.0f), Vector3.one * 0.16f, Vector3.zero, eye, false);
+        Prim(head.transform, PrimitiveType.Sphere, new Vector3(0.3f, 1.6f, 1.0f), Vector3.one * 0.16f, Vector3.zero, eye, false);
+        Prim(head.transform, PrimitiveType.Cube, new Vector3(-0.25f, 1.75f, 0.3f), new Vector3(0.1f, 0.6f, 0.1f), new Vector3(-60f, 0f, 15f), body, false);  // рога
+        Prim(head.transform, PrimitiveType.Cube, new Vector3(0.25f, 1.75f, 0.3f), new Vector3(0.1f, 0.6f, 0.1f), new Vector3(-60f, 0f, -15f), body, false);
+        parts[(int)BodyPartType.Head] = head;
+
+        for (int s = -1; s <= 1; s += 2)
+        {
+            BodyPart wing = Pivot(torso.transform, s < 0 ? BodyPartType.ArmL : BodyPartType.ArmR, new Vector3(0.7f * s, 0.55f, 0.9f), Vector3.zero);
+            Prim(wing.transform, PrimitiveType.Cube, new Vector3(1.8f * s, 0f, -0.7f), new Vector3(3.6f, 0.07f, 2.4f), Vector3.zero, body, true);    // перепонка
+            Prim(wing.transform, PrimitiveType.Cube, new Vector3(1.8f * s, 0.05f, 0.4f), new Vector3(3.6f, 0.18f, 0.18f), Vector3.zero, body, false); // кость
+            Transform elbow = Bend(wing.transform, "Elbow", new Vector3(3.6f * s, 0f, 0f));
+            Prim(elbow, PrimitiveType.Cube, new Vector3(1.6f * s, 0f, -1.1f), new Vector3(3.2f, 0.06f, 2.6f), Vector3.zero, body, true);
+            Prim(elbow, PrimitiveType.Cube, new Vector3(1.6f * s, 0.04f, 0.1f), new Vector3(3.2f, 0.14f, 0.14f), Vector3.zero, body, false);
+            Prim(elbow, PrimitiveType.Cube, new Vector3(0f, 0.1f, 0.35f), new Vector3(0.1f, 0.1f, 0.5f), Vector3.zero, body, false);             // коготь на сгибе
+            wing.bend = elbow;
+            parts[(int)wing.type] = wing;
+
+            BodyPart leg = Pivot(torso.transform, s < 0 ? BodyPartType.LegL : BodyPartType.LegR, new Vector3(0.6f * s, -0.5f, -0.6f), Vector3.zero);
+            Prim(leg.transform, PrimitiveType.Cube, new Vector3(0f, -0.45f, 0f), new Vector3(0.5f, 1.0f, 0.6f), Vector3.zero, body, true);
+            Transform knee = Bend(leg.transform, "Knee", new Vector3(0f, -0.9f, 0f));
+            Prim(knee, PrimitiveType.Cube, new Vector3(0f, -0.35f, -0.1f), new Vector3(0.35f, 0.8f, 0.4f), Vector3.zero, body, true);
+            Prim(knee, PrimitiveType.Cube, new Vector3(0f, -0.75f, 0.2f), new Vector3(0.5f, 0.15f, 0.8f), Vector3.zero, body, false);
+            leg.bend = knee;
+            parts[(int)leg.type] = leg;
         }
         return parts;
     }

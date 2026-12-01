@@ -485,7 +485,7 @@ public class PlayerCombat : MonoBehaviour
         Enemy e = bp.owner;
         hitThisSwing.Add(e);
         HitType type = swingS.y < -0.6f ? HitType.Chop : HitType.Slash;
-        bool brute = e.kind == EnemyKind.Brute;
+        bool brute = e.kind == EnemyKind.Brute || e.kind == EnemyKind.Dragon;
         bool bounce = brute && swingPower < 0.6f && (bp.type == BodyPartType.Torso || bp.type == BodyPartType.Head);
         bool embed = impale && swingPower >= 0.5f && !bounce;   // насаживание выключено: клинок прорезает и выходит
 
@@ -537,7 +537,7 @@ public class PlayerCombat : MonoBehaviour
         float far = Vector3.Distance(pivot.position, embedPart.transform.TransformPoint(embedLocal));
         bool flewOff = far > bladeTipY + 1.0f;
         // клинок вошёл, но тварь так и не насадилась на него (летела, громила, была в руках) — тоже выходит
-        bool notHeld = Time.time - cutStart > 0.35f && !embedEnemy.OnBlade && embedEnemy.kind != EnemyKind.Brute;
+        bool notHeld = Time.time - cutStart > 0.35f && !embedEnemy.OnBlade && embedEnemy.kind != EnemyKind.Brute && embedEnemy.kind != EnemyKind.Dragon;
         if (flewOff || notHeld) { SlipOut(); return; }
         if (cutting) return;
         // застрял: держишь ЛКМ — клинок остаётся внутри (и тварь на нём), отпустил — тебя вытаскивает, клинок выходит

@@ -83,6 +83,7 @@ public static class EirionSceneBuilder
         BuildLailillium(open);
         BuildAbyss();
         BuildBorders();
+        BuildStory();
         SetupCamera();
         GameObject playerPrefab = BuildPlayerPrefab();
         SetupNetwork(playerPrefab);
@@ -686,7 +687,8 @@ public static class EirionSceneBuilder
         Put(pWorkbench, 20f, y, -20f, 0f);     // во дворе у южных ворот
 
         // ---- Баррикады на улице и снаружи у пандуса ----
-        foreach (float z in new[] { 38f, 20f, -20f, -38f })
+        // (у самых южных ворот баррикады больше нет — по улице в форт заходит отряд добровольцев)
+        foreach (float z in new[] { 38f, 20f, -20f })
         {
             Put(pBarricade, -2f, y, z, z > 0 ? 0f : 180f);
             Put(pBarricade, 2f, y, z, z > 0 ? 0f : 180f);
@@ -877,6 +879,7 @@ public static class EirionSceneBuilder
         if (p.x > 36f && p.x < 74f && p.z > -100f && p.z < -60f) return true;          // площадка дирижабля
         if (Mathf.Abs(p.x) < 9f && p.z > -80f && p.z < AbyssEdge) return true;         // дорога тварей
         if (p.z > AbyssEdge - 12f) return true;                                        // край пропасти
+        if ((new Vector2(p.x, p.z) - new Vector2(CapsulePos.x, CapsulePos.z)).magnitude < 16f) return true;   // упавшая капсула
         return false;
     }
 
@@ -1143,6 +1146,234 @@ public static class EirionSceneBuilder
             Object.DestroyImmediate(b.GetComponent<Renderer>());
             Object.DestroyImmediate(b.GetComponent<MeshFilter>());
         }
+    }
+
+
+    // ================= Сюжет: отряд добровольцев, дирижабли, капсула Арканы, руины станции, записки =================
+    static readonly Vector3 CapsulePos = new Vector3(-120f, 0f, 10f);
+
+    static void BuildStory()
+    {
+        // ---- Дирижабль Конта (висит над площадкой; в сюжете прилетает и улетает) и корабль Протоса (финал) ----
+        GameObject shipGo = new GameObject("Airship_Kont");
+        Airship kont = shipGo.AddComponent<Airship>();
+        kont.dock = new Vector3(55f, 9f, -80f);
+        kont.farAway = new Vector3(-240f, 70f, -330f);
+        kont.departTo = new Vector3(320f, 90f, -360f);
+        shipGo.transform.position = kont.dock;
+
+        GameObject protosGo = new GameObject("Airship_Protos");
+        Airship protos = protosGo.AddComponent<Airship>();
+        protos.protos = true;
+        protos.dock = new Vector3(0f, 22f, -16f);
+        protos.farAway = new Vector3(-320f, 60f, -40f);
+        protos.departTo = new Vector3(-400f, 90f, -220f);
+        protosGo.transform.position = protos.farAway;
+
+        // ---- Отряд ----
+        Transform squad = new GameObject("Volunteers").transform;
+        Volunteer herald = Npc(squad, 0, "Глашатай Вердана", "из Конта", VolunteerRole.Herald, new Vector3(55f, 0.25f, -73f), -51f,
+            new Color(0.5f, 0.1f, 0.08f), new Color(0.35f, 0.06f, 0.06f), new Color(0.1f, 0.08f, 0.06f), false, false, 100f, 0f, Vector3.zero, 0f,
+            new[] { "Не задерживай меня, доброволец." });
+        Npc(squad, 1, "Гедрик", "ветеран Раскола", VolunteerRole.Veteran, new Vector3(46f, 0.25f, -66f), 150f,
+            new Color(0.3f, 0.3f, 0.32f), new Color(0.35f, 0.1f, 0.08f), new Color(0.6f, 0.6f, 0.58f), false, true, 240f, 26f, new Vector3(0f, Top, 30f), 0f,
+            new[]
+            {
+                "Я служил ещё при Олдруине. Видел первую станцию Олдруина. Громадина выше гор, далеко на востоке, за Расколом. Отсюда её не видно, и слава Щиту.",
+                "Паладины «Потока» не стареют и не устают. Будь их тут хоть двое — мы бы спали спокойно. Но паладинов к нам не пришлют.",
+                "Говорят, Олдруин прыгнул в ядро и стал Щитом. Жив ли он — не знаю. Но Щит держит, значит, его воля жива.",
+                "Ты третий отряд, что я встречаю у этих стен. Остальных уже нет. Не спрашивай.",
+            });
+        Npc(squad, 2, "Брам", "кузнец из Густода", VolunteerRole.Smith, new Vector3(44f, 0.25f, -69f), 120f,
+            new Color(0.4f, 0.27f, 0.17f), new Color(0.22f, 0.16f, 0.1f), new Color(0.15f, 0.1f, 0.06f), false, false, 200f, 30f, new Vector3(-2.5f, Top, 27f), 0f,
+            new[]
+            {
+                "Я из Густода, как и ты. Озёрный город, туман по утрам... Вернуться бы.",
+                "Сталь у нас добрая, а платят медью. Затем и записался.",
+                "Молот — он и в кузне молот, и у Раскола. Только тут наковальня кусается.",
+            });
+        Npc(squad, 3, "Ульф", "плотник из Конта", VolunteerRole.Fighter, new Vector3(48f, 0.25f, -63f), 170f,
+            new Color(0.25f, 0.3f, 0.2f), new Color(0.2f, 0.18f, 0.12f), new Color(0.35f, 0.2f, 0.1f), false, false, 140f, 17f, new Vector3(2.5f, Top, 27f), 0f,
+            new[]
+            {
+                "В Конте, во дворце, у окна стоит золотая статуя Морриса. Говорят, внутри — он сам.",
+                "Сенат, король... В Конте все грызутся за власть, а умирать посылают нас.",
+                "Частокол ставь в два ряда. Одного ряда твари даже не замечают.",
+            });
+        Npc(squad, 4, "Йоста", "парень из Тривении", VolunteerRole.Fighter, new Vector3(51f, 0.25f, -64f), 200f,
+            new Color(0.45f, 0.38f, 0.25f), new Color(0.3f, 0.25f, 0.15f), new Color(0.8f, 0.65f, 0.35f), false, false, 110f, 13f, new Vector3(0f, Top, 24f), 0f,
+            new[]
+            {
+                "Мама думает, я в Тривении на ярмарке. Не говори ей, ладно?",
+                "А правда, что за Расколом драконы? Настоящие?",
+                "Я никогда не держал меч. Только вилы. Но я научусь, честно.",
+            });
+        Npc(squad, 5, "Мира", "лучница из Густода", VolunteerRole.Archer, new Vector3(43f, 0.25f, -73f), 100f,
+            new Color(0.2f, 0.28f, 0.32f), new Color(0.15f, 0.25f, 0.2f), new Color(0.3f, 0.12f, 0.06f), true, false, 110f, 0f, new Vector3(-9f, Top, 20f), 10f,
+            new[]
+            {
+                "Целься в голову, Тото. Без головы твари не ходят... обычно.",
+                "Отец говорил: у Раскола честному человеку делать нечего. Вот я и здесь.",
+                "Отсюда видно весь двор у северных ворот. Ни одна не проскочит.",
+            });
+        Npc(squad, 6, "Сив", "охотница с севера", VolunteerRole.Archer, new Vector3(47f, 0.25f, -75f), 80f,
+            new Color(0.32f, 0.26f, 0.2f), new Color(0.25f, 0.28f, 0.22f), new Color(0.12f, 0.1f, 0.08f), true, false, 120f, 0f, new Vector3(9f, Top, 20f), -10f,
+            new[]
+            {
+                "Я охотилась на севере, у гоблинских земель. Гоблины не злые. Просто их никто не слушает.",
+                "Чужаки падают сквозь Щит чаще, чем думают в Конте. Далеко на севере лежит целый разбитый корабль.",
+                "Проситы с Протоса снова точат мечи на Трео. Будто нам тварей мало.",
+            });
+
+        // ---- Режиссёр сюжета ----
+        GameObject dirGo = new GameObject("StoryDirector");
+        StoryDirector sd = dirGo.AddComponent<StoryDirector>();
+        sd.airship = kont;
+        sd.protosShip = protos;
+        sd.padPoint = new Vector3(48f, 1.4f, -69f);
+        sd.courtyard = new Vector3(0f, Top, -24f);
+        sd.northGate = new Vector3(0f, Top, WallLine - 3f);
+        sd.capsulePos = CapsulePos;
+        sd.letterPos = new Vector3(57f, 0.2f, -74f);
+        sd.fortRoute = new[]
+        {
+            new Vector3(30f, 0f, -66f), new Vector3(0f, 0f, -68f), new Vector3(0f, Top, -46f), new Vector3(0f, Top, -32f),
+            new Vector3(0f, Top, -26f), new Vector3(-6f, Top, -24f), new Vector3(-6f, Top, 0f), new Vector3(-6f, Top, 14f),
+            new Vector3(-6f, Top, 24f),
+        };
+
+        BuildCapsule();
+
+        // ---- Записки ----
+        root = new GameObject("Lore_Notes").transform;
+        Box("Lectern", new Vector3(-15f, Top + 0.45f, 12f), new Vector3(0.8f, 0.9f, 0.6f), darkWood);
+        Note(0, new Vector3(-15f, Top + 0.92f, 12f), LoreNote.Look.Parchment);                     // донжон: Моррис
+        Note(2, new Vector3(-26f, Top + 1.02f, 22.95f), LoreNote.Look.Parchment);                  // колодец: Раскол и Щит
+        Box("Table", new Vector3(-24f, Top + 0.4f, 34f), new Vector3(1.6f, 0.8f, 0.9f), darkWood);
+        Note(3, new Vector3(-24f, Top + 0.82f, 34f), LoreNote.Look.Parchment);                     // казармы: паладины
+        Note(4, new Vector3(30f, Top + 0.02f, 10f), LoreNote.Look.Tablet);                         // большой зал: гномы
+        Box("Table", new Vector3(-20f, Top + 0.4f, -36f), new Vector3(1.6f, 0.8f, 0.9f), darkWood);
+        Note(5, new Vector3(-20f, Top + 0.82f, -36f), LoreNote.Look.Parchment);                    // склад: дневник второго отряда
+        LoreNote letter = Note(7, sd.letterPos + Vector3.up * 0.02f, LoreNote.Look.Letter);        // площадка: письмо Вердана
+        letter.storyEvent = StoryDirector.EvLetter;
+        letter.visibleFromStage = StoryDirector.StDay2;
+        // доска объявлений у южных ворот: королевский указ о наборе
+        Box("NoticeBoard_Post", new Vector3(5.2f, Top + 0.75f, -38f), new Vector3(0.14f, 1.5f, 0.14f), darkWood);
+        Box("NoticeBoard_Post", new Vector3(6.8f, Top + 0.75f, -38f), new Vector3(0.14f, 1.5f, 0.14f), darkWood);
+        Box("NoticeBoard", new Vector3(6f, Top + 1.25f, -38f), new Vector3(1.8f, 1.1f, 0.08f), darkWood);
+        Box("NoticeBoard_Shelf", new Vector3(6f, Top + 0.72f, -37.85f), new Vector3(1.7f, 0.06f, 0.36f), darkWood);
+        Note(1, new Vector3(6f, Top + 0.76f, -37.85f), LoreNote.Look.Parchment);
+
+        // ---- Инструменты, которые надо найти (в начале у героя только меч и лук) ----
+        root = new GameObject("Tool_Pickups").transform;
+        Pickup(Tool.Hammer, new Vector3(18.5f, Top + 0.05f, -20.5f));     // у верстака
+        Pickup(Tool.Axe, new Vector3(-21f, Top + 0.05f, -18f));           // у костра
+        Pickup(Tool.Pickaxe, new Vector3(-21.8f, Top + 0.05f, -18f));
+        Pickup(Tool.Staff, new Vector3(-16.5f, Top + 0.1f, 9f));          // в донжоне, у кристалла
+
+        // ---- Солдаты Протоса (появляются только в финале: спускаются с корабля) ----
+        Transform prot = new GameObject("Protos_Soldiers").transform;
+        Color pShirt = new Color(0.85f, 0.87f, 0.9f), pCape = new Color(0.9f, 0.92f, 0.95f), pHair = new Color(0.1f, 0.1f, 0.1f);
+        Volunteer cap = Npc(prot, 7, "Капитан Протоса", "люди князя", VolunteerRole.Protos, new Vector3(0f, -30f, -16f), 0f,
+            pShirt, new Color(0.15f, 0.3f, 0.65f), pHair, false, true, 600f, 60f, new Vector3(0f, Top, -20f), 0f, new[] { "..." });
+        cap.startHidden = true;
+        for (int i = 0; i < 5; i++)
+        {
+            Volunteer s = Npc(prot, 8 + i, "Солдат Протоса", "люди князя", VolunteerRole.Protos, new Vector3(i * 2f, -30f, -16f), 0f,
+                pShirt, pCape, pHair, false, true, 450f, 50f, new Vector3(-8f + i * 4f, Top, -18f), 0f, new[] { "..." });
+            s.startHidden = true;
+        }
+    }
+
+    static void Pickup(Tool t, Vector3 pos)
+    {
+        GameObject go = new GameObject("Pickup_" + t);
+        go.transform.SetParent(root, false);
+        go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 90f));
+        ToolPickup p = go.AddComponent<ToolPickup>();
+        p.tool = t;
+    }
+
+    static Volunteer Npc(Transform parent, int id, string name, string title, VolunteerRole role, Vector3 pos, float yaw,
+                         Color shirt, Color cape, Color hair, bool hood, bool helmet, float hp, float dmg, Vector3 post, float postYaw, string[] lines)
+    {
+        GameObject go = new GameObject("NPC_" + name);
+        go.transform.SetParent(parent, false);
+        go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+        Volunteer v = go.AddComponent<Volunteer>();
+        v.npcId = id;
+        v.displayName = name;
+        v.title = title;
+        v.role = role;
+        v.shirtColor = shirt;
+        v.capeColor = cape;
+        v.hairColor = hair;
+        v.hood = hood;
+        v.helmet = helmet;
+        v.maxHealth = hp;
+        v.damage = dmg;
+        v.post = post;
+        v.postYaw = postYaw;
+        v.lines = lines;
+        return v;
+    }
+
+    static LoreNote Note(int id, Vector3 pos, LoreNote.Look look)
+    {
+        GameObject go = new GameObject("Note_" + id);
+        go.transform.SetParent(root, false);
+        go.transform.position = pos;
+        LoreNote n = go.AddComponent<LoreNote>();
+        n.noteId = id;
+        n.look = look;
+        return n;
+    }
+
+    // Упавшая капсула Арканы: воронка, обгоревший корпус, огонь, мёртвый пилот и энергоячейка. В задания не входит — найдёт тот, кто ищет
+    static void BuildCapsule()
+    {
+        root = new GameObject("Arcana_Capsule").transform;
+        root.position = CapsulePos;
+        Material scorch = Mat("Scorched", new Color(0.07f, 0.06f, 0.06f));
+        Material glow = Mat("ArcanaGlow", new Color(0.2f, 0.9f, 1f), new Color(0.2f, 0.9f, 1f) * 3f);
+        Material fire = Mat("CapsuleFire", new Color(1f, 0.45f, 0.1f), new Color(1f, 0.4f, 0.1f) * 5f);
+        Material suit = Mat("ArcanaSuit", new Color(0.3f, 0.36f, 0.45f));
+
+        Part(root, PrimitiveType.Sphere, new Vector3(0f, -0.35f, 0f), new Vector3(15f, 1.2f, 15f), scorch, Vector3.zero, false);
+        Part(root, PrimitiveType.Sphere, new Vector3(0f, 1.3f, 0f), new Vector3(2.6f, 2.6f, 4.4f), steel, new Vector3(24f, 40f, 10f));
+        Part(root, PrimitiveType.Sphere, new Vector3(0.4f, 1.6f, 0.3f), new Vector3(2.2f, 2.2f, 3.4f), iron, new Vector3(24f, 40f, 10f), false);
+        Part(root, PrimitiveType.Cube, new Vector3(1.4f, 0.45f, 1.7f), new Vector3(1.4f, 0.1f, 1.2f), iron, new Vector3(0f, 40f, -60f), false);   // сорванный люк
+        foreach (float sx in new[] { -1f, 1f })
+            Part(root, PrimitiveType.Cube, new Vector3(sx * 1.25f, 1.4f, 0f), new Vector3(0.08f, 0.08f, 3.2f), glow, new Vector3(24f, 40f, 10f), false);
+        Part(root, PrimitiveType.Cube, new Vector3(-2.2f, 0.5f, -2.4f), new Vector3(2.2f, 0.12f, 1.1f), steel, new Vector3(10f, 70f, 25f), false);   // крыло
+        Random.State saved = Random.state;
+        Random.InitState(4242);
+        for (int i = 0; i < 9; i++)
+        {
+            Vector3 p = new Vector3(Random.Range(-7f, 7f), 0.15f, Random.Range(-7f, 7f));
+            Part(root, PrimitiveType.Cube, p, new Vector3(Random.Range(0.2f, 0.9f), Random.Range(0.08f, 0.3f), Random.Range(0.3f, 1.2f)),
+                 i % 3 == 0 ? steel : iron, new Vector3(Random.Range(-30f, 30f), Random.Range(0f, 360f), Random.Range(-30f, 30f)), false);
+        }
+        Random.state = saved;
+        for (int i = 0; i < 3; i++)
+            Part(root, PrimitiveType.Cube, new Vector3(-0.6f + i * 0.6f, 0.4f + (i % 2) * 0.3f, -1.6f), new Vector3(0.35f, 0.5f, 0.35f), fire, new Vector3(0f, i * 30f, 0f), false);
+        GameObject lg = new GameObject("Fire_Light");
+        lg.transform.SetParent(root, false);
+        lg.transform.localPosition = new Vector3(0f, 1.5f, -1.5f);
+        Light l = lg.AddComponent<Light>();
+        l.type = LightType.Point; l.color = new Color(1f, 0.5f, 0.2f); l.range = 16f; l.intensity = 3f;
+        // пилот
+        Part(root, PrimitiveType.Cube, new Vector3(3.2f, 0.18f, -1.2f), new Vector3(0.5f, 0.3f, 1.7f), suit, new Vector3(0f, 20f, 0f), false);
+        Part(root, PrimitiveType.Sphere, new Vector3(2.9f, 0.25f, -0.2f), Vector3.one * 0.42f, steel, Vector3.zero, false);
+        Part(root, PrimitiveType.Cube, new Vector3(2.85f, 0.28f, -0.02f), new Vector3(0.28f, 0.14f, 0.06f), glow, new Vector3(0f, 20f, 0f), false);
+        // энергоячейка — у руки пилота
+        GameObject cellGo = new GameObject("Arcana_Cell");
+        cellGo.transform.SetParent(root, false);
+        cellGo.transform.localPosition = new Vector3(2.3f, 0.05f, 0.4f);
+        LoreNote cell = cellGo.AddComponent<LoreNote>();
+        cell.noteId = LoreBook.ArcanaLog;
+        cell.look = LoreNote.Look.Cell;
+        cell.storyEvent = StoryDirector.EvCell;
     }
 
     // ================= Камера (до входа в игру смотрит на форт и Раскол) =================

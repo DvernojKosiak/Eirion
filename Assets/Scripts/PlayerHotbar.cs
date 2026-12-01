@@ -5,6 +5,8 @@ public enum Tool { Sword, Hammer, Axe, Pickaxe, Bow, Staff, Blaster }
 
 // Панель предметов внизу экрана: 1 — меч, 2 — молот, 3 — топор, 4 — кирка, 5 — лук, 6 — посох, 7 — бластер.
 // Показывает в руке нужную модель.
+// Сначала у героя только меч и лук. Остальное надо найти в мире (ToolPickup: E — взять).
+// X — выбросить то, что в руке (если в руках не последняя вещь).
 public class PlayerHotbar : MonoBehaviour
 {
     public Transform swordModel;
@@ -19,7 +21,38 @@ public class PlayerHotbar : MonoBehaviour
 
     public Tool Current { get; private set; } = Tool.Sword;
 
+    // Что есть у героя (только у своего игрока)
+    readonly bool[] owned = { true, false, false, false, true, false, false };
+    public bool Has(Tool t) => owned[(int)t];
+
     void Start() { ShowTool(Current); }
+
+    public void Give(Tool t, bool select = true)
+    {
+        bool had = owned[(int)t];
+        owned[(int)t] = true;
+        if (!had) StoryDirector.Toast("Новое: " + NameOf(t) + "  (клавиша " + ((int)t + 1) + ")");
+        if (select) { Current = t; ShowTool(t); }
+    }
+
+    // Режим «Оборона»: всё сразу (кроме бластера — его ещё надо найти)
+    public void GiveAllBasic()
+    {
+        for (int i = 0; i < owned.Length; i++) if ((Tool)i != Tool.Blaster) owned[i] = true;
+    }
+
+    void DropCurrent()
+    {
+        int count = 0;
+        foreach (bool b in owned) if (b) count++;
+        if (count <= 1) { StoryDirector.Toast("Последнюю вещь не выбросить."); return; }
+        if (PlayerCarry.Busy) return;
+        Tool t = Current;
+        owned[(int)t] = false;
+        ToolPickup.Drop(t, transform.position + transform.forward * 0.9f + Vector3.up * 1.3f, transform.forward * 3f + Vector3.up * 2f);
+        for (int i = 0; i < owned.Length; i++) if (owned[i]) { Current = (Tool)i; break; }
+        ShowTool(Current);
+    }
 
     void Update()
     {
@@ -32,9 +65,14 @@ public class PlayerHotbar : MonoBehaviour
         if (kb.digit5Key.wasPressedThisFrame) Select(Tool.Bow);
         if (kb.digit6Key.wasPressedThisFrame) Select(Tool.Staff);
         if (kb.digit7Key.wasPressedThisFrame) Select(Tool.Blaster);
+        if (kb.xKey.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked) DropCurrent();
     }
 
-    void Select(Tool t) { Current = t; ShowTool(t); }
+    void Select(Tool t)
+    {
+        if (!owned[(int)t]) return;   // этого ещё нет — надо найти
+        Current = t; ShowTool(t);
+    }
 
     public static string NameOf(Tool t) => names[(int)t];
 
@@ -74,9 +112,14 @@ public class PlayerHotbar : MonoBehaviour
         {
             Rect r = new Rect(x + i * (w + gap), y, w, h);
             bool on = (int)Current == i;
-            Hud.Fill(r, on ? new Color(0.85f, 0.65f, 0.2f, 0.9f) : new Color(0f, 0f, 0f, 0.55f), 6);
+            bool have = owned[i];
+            Hud.Fill(r, on ? new Color(0.85f, 0.65f, 0.2f, 0.9f) : new Color(0f, 0f, 0f, have ? 0.55f : 0.25f), 6);
             GUI.Label(new Rect(r.x + 10, r.y + 3, 30, 20), (i + 1).ToString(), Hud.Tiny);
-            GUI.Label(new Rect(r.x, r.y + 12, w, 30), names[i], Hud.Center);
+            if (have) GUI.Label(new Rect(r.x, r.y + 12, w, 30), names[i], Hud.Center);
+        }
+        if (Cursor.lockState == CursorLockMode.Locked)
+        {
+            GUI.Label(new Rect(x, y - 20, 300, 20), "X — выбросить", Hud.Tiny);
         }
     }
 }

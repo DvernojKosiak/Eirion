@@ -31,6 +31,8 @@ public class GameDirector : MonoBehaviour
     public bool IsOver { get; private set; }
     public int NightsSurvived { get; private set; }
 
+    public bool Paused;   // время стоит (сюжетная сценка)
+
     public event System.Action NightStarted; // для EnemyManager (только у хоста)
     public event System.Action DayStarted;
 
@@ -74,7 +76,7 @@ public class GameDirector : MonoBehaviour
         if (Running && !IsOver)
         {
             float secPerHour = IsNight ? nightRealSeconds / 10f : dayRealSeconds / 14f;
-            Hour += Time.deltaTime / secPerHour;
+            if (!Paused) Hour += Time.deltaTime / secPerHour;
             if (Hour >= 24f) Hour -= 24f;
 
             if (Net.IsHost)
@@ -159,6 +161,14 @@ public class GameDirector : MonoBehaviour
             if (Net.IsHost) return;
             Day = day; Hour = hour; VillageIntegrity = village; IsOver = over; NightsSurvived = nights;
         });
+    }
+
+    // Сразу к вечеру: через пару секунд наступит ночь (только хост)
+    public void SkipToDusk()
+    {
+        if (!Net.IsHost || IsNight) return;
+        if (Hour < 19.85f) Hour = 19.85f;
+        syncTimer = 0f;
     }
 
     public float SecondsUntilNight => IsNight ? 0f : (20f - Hour) * dayRealSeconds / 14f;

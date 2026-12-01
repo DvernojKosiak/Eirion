@@ -29,6 +29,8 @@ public class EnemyManager : MonoBehaviour
     public int baseCount = 4;            // тварей в первой волне
     public int extraPerWave = 2;         // + сколько в каждой следующей
     public int maxAlive = 40;
+    [Tooltip("Сама ли ночь зовёт набег. В сюжете набегами управляет StoryDirector")]
+    public bool autoWaves = true;
 
     [Header("Внешний вид")]
     public Material bodyMaterial;
@@ -58,7 +60,7 @@ public class EnemyManager : MonoBehaviour
         if (GameDirector.Instance != null && !subscribed)
         {
             subscribed = true;
-            GameDirector.Instance.NightStarted += () => { if (Net.IsHost) SpawnWave(); };
+            GameDirector.Instance.NightStarted += () => { if (Net.IsHost && autoWaves) SpawnWave(); };
             GameDirector.Instance.DayStarted += () => { if (Net.IsHost) BurnAtDawn(); };
         }
     }
@@ -154,6 +156,59 @@ public class EnemyManager : MonoBehaviour
             Enemy e = CreateEnemy(nextId++, p, 180f, true, PickKind(i));
             e.SetPath(path, p.y < climbUntil, climbUntil);
         }
+        if (wave >= 4 && wave % 2 == 0) SpawnDragon();   // с 4-й ночи — драконы
+    }
+
+    // ---------- Сюжет: волна нужного состава, засада, «все твари погибли» ----------
+    public int Wave => wave;
+
+    public void SpawnCustomWave(int crawlers, int runners, int spitters, int brutes)
+    {
+        if (!Net.IsHost) return;
+        wave++;
+        var kinds = new List<EnemyKind>();
+        for (int i = 0; i < brutes; i++) kinds.Add(EnemyKind.Brute);
+        for (int i = 0; i < spitters; i++) kinds.Add(EnemyKind.Spitter);
+        for (int i = 0; i < runners; i++) kinds.Add(EnemyKind.Runner);
+        for (int i = 0; i < crawlers; i++) kinds.Add(EnemyKind.Crawler);
+        foreach (EnemyKind k in kinds)
+        {
+            if (enemies.Count >= maxAlive) break;
+            Vector3 p = spawnCenter + new Vector3(Random.Range(-spawnWidth / 2f, spawnWidth / 2f), Random.Range(-6f, 0f), Random.Range(0f, 1f));
+            Enemy e = CreateEnemy(nextId++, p, 180f, true, k);
+            e.SetPath(path, p.y < climbUntil, climbUntil);
+        }
+    }
+
+    // Дракон: поднимается из пропасти и кружит над фортом
+    public void SpawnDragon()
+    {
+        if (!Net.IsHost || enemies.Count >= maxAlive) return;
+        Vector3 p = spawnCenter + new Vector3(Random.Range(-spawnWidth / 3f, spawnWidth / 3f), -4f, 14f);
+        Enemy e = CreateEnemy(nextId++, p, 180f, true, EnemyKind.Dragon);
+        e.SetPath(null, false, 0f);
+        StoryDirector.Toast("Из Раскола поднимается дракон!");
+    }
+
+    // Твари прямо на земле в указанном месте (без дороги — идут на ближайшего человека, потом к деревне)
+    public void SpawnAmbush(EnemyKind kind, Vector3 pos)
+    {
+        if (!Net.IsHost || enemies.Count >= maxAlive) return;
+        Enemy e = CreateEnemy(nextId++, pos, Random.Range(0f, 360f), true, kind);
+        e.SetPath(null, false, 0f);
+    }
+
+    public void KillAll()
+    {
+        if (!Net.IsHost) return;
+        foreach (var kv in enemies) if (kv.Value != null) kv.Value.Health = 0f;
+    }
+
+    // Стрела лучника-добровольца (на хосте): сама решает урон, остальным — картинка
+    public static void NpcArrow(Vector3 origin, Vector3 vel, Transform shooterRoot)
+    {
+        Arrow.Spawn(origin, vel, true, false, shooterRoot, false);
+        if (Net.Online && Net.IsHost) SendArrow(origin, vel, false, Net.LocalId);
     }
 
     // Кто придёт в этой волне: с 2-й ночи бегуны, с 3-й — плевальщики и громилы (их всё больше)
@@ -173,7 +228,7 @@ public class EnemyManager : MonoBehaviour
         if (bodyMaterial == null || k == EnemyKind.Crawler) return bodyMaterial;
         if (kindMats.TryGetValue(k, out Material m) && m != null) return m;
         m = new Material(bodyMaterial);
-        Color c = k == EnemyKind.Runner ? new Color(0.25f, 0.08f, 0.1f) : k == EnemyKind.Brute ? new Color(0.12f, 0.09f, 0.08f) : new Color(0.12f, 0.2f, 0.1f);
+        Color c = k == EnemyKind.Dragon ? new Color(0.2f, 0.06f, 0.05f) : k == EnemyKind.Runner ? new Color(0.25f, 0.08f, 0.1f) : k == EnemyKind.Brute ? new Color(0.12f, 0.09f, 0.08f) : new Color(0.12f, 0.2f, 0.1f);
         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
         kindMats[k] = m;
         return m;
@@ -206,6 +261,7 @@ public class EnemyManager : MonoBehaviour
         vis.localScale = Vector3.one * e.bodyScale;
         e.Setup(id, simulated, vis, parts);
         enemies[id] = e;
+        if (!simulated && kind == EnemyKind.Dragon) StoryDirector.Toast("Из Раскола поднимается дракон!");
         return e;
     }
 
@@ -226,6 +282,10 @@ public class EnemyManager : MonoBehaviour
             foreach (PlayerMovement pm in FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None))
                 players.Add(new PlayerInfo { transform = pm.transform, ownerId = 0, dead = PlayerHealth.Local != null && PlayerHealth.Local.IsDead });
         }
+        // Добровольцы в форте: твари видят их как людей и нападают
+        foreach (Volunteer v in Volunteer.Roster)
+            if (v != null && v.role != VolunteerRole.Herald)
+                players.Add(new PlayerInfo { transform = v.transform, ownerId = v.OwnerId, dead = !v.Fights });
     }
 
     // ---------- Удары игроков по тварям ----------
@@ -330,6 +390,13 @@ public class EnemyManager : MonoBehaviour
     // Тварь ударила игрока (вызывает хост). attackerId — какая тварь (чтобы можно было её парировать)
     public static void HurtPlayer(ulong ownerId, float damage, int attackerId = -1)
     {
+        if (StoryDirector.NoDamage) return;   // финальная сценка: люди Протоса добивают тварей
+        if (Volunteer.IsNpcOwner(ownerId))
+        {
+            Volunteer v = Volunteer.Find(ownerId);
+            if (v != null) v.TakeHit(damage);
+            return;
+        }
         if (ownerId == Net.LocalId)
         {
             if (PlayerHealth.Local != null) PlayerHealth.Local.TakeHit(damage, attackerId);
@@ -352,6 +419,7 @@ public class EnemyManager : MonoBehaviour
     static Material dustMat;
     static void LocalImpact(Vector3 at, float strength, int enemyId, int fx)
     {
+        if (fx == 3) { if (Instance != null) Instance.Find(enemyId)?.DragonBreathFx(at); return; }   // огонь дракона
         if (fx == 2 && Instance != null) Instance.Find(enemyId)?.Squash();
         if (fx == 1) CombatFx.Poison(at, 26);
         if (dustMat == null)

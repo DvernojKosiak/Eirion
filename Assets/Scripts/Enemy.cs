@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum EnemyKind { Crawler, Runner, Brute, Spitter }
+public enum EnemyKind { Crawler, Runner, Brute, Spitter, Dragon }
 
 // Каким движением ударили. Направление удара выбирается мышью (см. PlayerCombat).
 //   Slash — рубящий вбок, Chop — сверху вниз, Uppercut — снизу вверх, Thrust — выпад (колющий),
@@ -46,7 +46,7 @@ public static class Callout
 //   - Перед ударом тварь ЗАМАХИВАЕТСЯ (поднимает когти и краснеет) — сбей замах ударом по руке, парируй или уйди перекатом.
 //   - Выпад в туловище — клинок застревает, тварь «насажена». Дотолкай её до стены — пригвоздишь.
 //   - Сильный отброс в стену — тварь расплющивается. Пинок и бросок — летит физическим телом.
-public class Enemy : MonoBehaviour
+public partial class Enemy : MonoBehaviour
 {
     public enum State { Move, WindUp, Recover, Flinch, Stagger, Grabbed, Thrown, Down, Kneel, Impaled, Pinned }
 
@@ -75,7 +75,7 @@ public class Enemy : MonoBehaviour
     public State CurrentState { get; private set; } = State.Move;
     public bool Climbing => climbing;
     public bool IsOpen => CurrentState == State.Stagger;   // шатается — тяжёлым ударом можно добить
-    public bool CanBeGrabbed => (kind != EnemyKind.Brute || CurrentState == State.Stagger || CurrentState == State.Kneel) &&
+    public bool CanBeGrabbed => kind != EnemyKind.Dragon && (kind != EnemyKind.Brute || CurrentState == State.Stagger || CurrentState == State.Kneel) &&
                                 CurrentState != State.Impaled && CurrentState != State.Pinned;
     public bool OnBlade => CurrentState == State.Impaled || CurrentState == State.Pinned;
     public int HeldBy { get; private set; } = -1;           // кто держит (руками или на клинке), -1 — никто
@@ -177,6 +177,9 @@ public class Enemy : MonoBehaviour
             case EnemyKind.Spitter:
                 maxHealth = 45f + 6f * w; speed = 3f; playerDamage = 14f; buildingDamage = 20f; windUpTime = 0.5f;
                 attackRange = 1.9f; attackCooldown = 1.4f; bodyScale = 0.95f; aggroRange = 22f; shootRange = 18f; break;
+            case EnemyKind.Dragon:
+                maxHealth = 650f + 80f * w; speed = 3.6f; playerDamage = 28f; buildingDamage = 90f; windUpTime = 0.6f;
+                attackRange = 4f; attackCooldown = 1.6f; bodyScale = 1f; aggroRange = 60f; knockScale = 0f; shootRange = 40f; break;
             default:
                 maxHealth = 60f + 10f * w; break;
         }
@@ -279,6 +282,9 @@ public class Enemy : MonoBehaviour
             transform.Rotate(0f, twist * Time.deltaTime, 0f);
             twist = Mathf.MoveTowards(twist, 0f, 1100f * Time.deltaTime);
         }
+
+        // ---- Дракон думает по-своему (EnemyDragon.cs) ----
+        if (kind == EnemyKind.Dragon) { DragonThink(players); return; }
 
         // ---- Лезет из пропасти ----
         if (climbing) { Climb(); return; }
@@ -567,6 +573,7 @@ public class Enemy : MonoBehaviour
     public void ApplyHit(HitInfo h, ulong attacker)
     {
         if (Health <= 0f || dead) return;
+        if (kind == EnemyKind.Dragon) { DragonHit(h, attacker); return; }
         bool brute = kind == EnemyKind.Brute;
         lastAttacker = attacker;
         Vector3 dir = h.dir; dir.y = 0f;
@@ -973,7 +980,7 @@ public class Enemy : MonoBehaviour
     // Посох поднимает тварь телекинезом. Громилу тоже можно, но он тяжёлый и вырывается быстро.
     public bool GrabTk(Transform by, ulong ownerId)
     {
-        if (climbing || CurrentState == State.Thrown || CurrentState == State.Grabbed || OnBlade || by == null) return false;
+        if (kind == EnemyKind.Dragon || climbing || CurrentState == State.Thrown || CurrentState == State.Grabbed || OnBlade || by == null) return false;
         holder = by;
         HeldBy = (int)ownerId;
         telekinetic = true;
@@ -1283,6 +1290,7 @@ public class Enemy : MonoBehaviour
     void UpdateVisual()
     {
         if (visual == null) return;
+        if (kind == EnemyKind.Dragon) { DragonVisual(); return; }
         float dt = Time.deltaTime * TS;
         lunge = Mathf.MoveTowards(lunge, 0f, dt * 3f);
         windTint = CurrentState == State.WindUp ? Mathf.Min(1f, windTint + dt * 3f) : Mathf.MoveTowards(windTint, 0f, dt * 4f);

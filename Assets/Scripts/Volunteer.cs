@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum VolunteerRole { Fighter, Archer, Veteran, Smith, Herald, Protos }
+public enum VolunteerRole { Fighter, Archer, Veteran, Smith, Herald, Protos, Goblin, Elder, Prisoner }
 
 // Живой человек в мире: доброволец отряда Тото, глашатай Вердана или солдат Протоса.
 //   - днём ходит возле поста, работает, переговаривается с другими; подойди и нажми E — поговорит голосом;
@@ -28,6 +28,8 @@ public class Volunteer : Interactable
     public bool hood;
     public bool helmet;
     public bool startHidden;              // появляется только по сюжету (солдаты Протоса)
+    public int chapter = 1;               // из какой главы персонаж
+    public Vector3[] patrol;              // маршрут обхода (стража в Главе 2)
     [TextArea] public string[] lines;     // что рассказывает на E (по кругу)
 
     [Header("Бой")]
@@ -40,18 +42,20 @@ public class Volunteer : Interactable
     public float Health { get; private set; }
     public bool IsDead { get; private set; }
     public bool IsHidden { get; private set; }
-    public bool Fights => role != VolunteerRole.Herald && !IsDead && !IsHidden;
+    public bool Fights => role != VolunteerRole.Herald && role != VolunteerRole.Elder && role != VolunteerRole.Prisoner && !IsDead && !IsHidden;
     public float HealthFraction => maxHealth > 0f ? Mathf.Clamp01(Health / maxHealth) : 0f;
     public int Anim { get; private set; }   // 0 — стоит/идёт, 1 — замах, 2 — целится, 3 — работает, 4 — говорит
     public bool Speaking => Time.time < speakUntil;
     public bool Peaceful;                   // не лезет в бой (во время кат-сцен и разговоров)
     public int TalkIndex;
 
-    enum Mode { Idle, Route, Guard, Descend }
+    enum Mode { Idle, Route, Guard, Descend, Follow }
     Mode mode = Mode.Idle;
     readonly List<Vector3> route = new List<Vector3>();
     int routeIndex;
     bool guardAfterRoute;
+    public bool loopRoute;                // ходит по кругу (стража в Главе 2)
+    Transform followTarget;
     CharacterController cc;
     float vy;
     Enemy foe;
@@ -61,6 +65,7 @@ public class Volunteer : Interactable
     Vector3 lastPos, lastAnimPos;
     float stuckTime, walkPhase, animSpeed, deathT, foeTimer;
     float strafeSign = 1f, strafeSwap;
+    float panicUntil, panicReady;     // строители, не воины: раненый бросает всё и бежит
     // жизнь днём
     Vector3 wanderGoal;
     float wanderWait, workUntil;
@@ -92,6 +97,11 @@ public class Volunteer : Interactable
         foreach (Volunteer v in Roster) if (v != null && v.npcId == id) return v;
         return null;
     }
+
+    public Vector3 Forward => transform.forward;
+
+    // Идти следом за кем-то (Шпак за Тото)
+    public void Follow(Transform t) { followTarget = t; mode = t != null ? Mode.Follow : Mode.Idle; }
 
     public static Volunteer FindByName(string name)
     {
@@ -134,6 +144,8 @@ public class Volunteer : Interactable
         Material pants = MakeMat(shirtColor * 0.55f + new Color(0.05f, 0.05f, 0.05f));
         Material plate = MakeMat(new Color(0.86f, 0.88f, 0.9f)), glow = MakeMat(new Color(0.3f, 0.65f, 1f), 2.2f);
         if (protos) { shirt = MakeMat(new Color(0.18f, 0.24f, 0.36f)); pants = shirt; leather = MakeMat(new Color(0.12f, 0.14f, 0.2f)); }
+        bool goblin = role == VolunteerRole.Goblin, elder = role == VolunteerRole.Elder;
+        if (goblin) skin = MakeMat(new Color(0.36f, 0.55f, 0.25f));
 
         legL = Joint(model, "LegL", new Vector3(-0.12f, 0.95f, 0f));
         legR = Joint(model, "LegR", new Vector3(0.12f, 0.95f, 0f));
@@ -184,6 +196,21 @@ public class Volunteer : Interactable
         else if (hood) Piece(head, PrimitiveType.Sphere, new Vector3(0f, 0.04f, -0.03f), new Vector3(0.31f, 0.31f, 0.31f), cape);
         else Piece(head, PrimitiveType.Sphere, new Vector3(0f, 0.07f, -0.02f), new Vector3(0.27f, 0.17f, 0.27f), hair);
         if (herald) Piece(head, PrimitiveType.Cylinder, new Vector3(0f, 0.16f, 0f), new Vector3(0.3f, 0.06f, 0.3f), MakeMat(new Color(0.15f, 0.1f, 0.1f)));
+        if (goblin)
+        {
+            Piece(head, PrimitiveType.Capsule, new Vector3(-0.2f, 0.05f, -0.02f), new Vector3(0.06f, 0.14f, 0.05f), skin, new Vector3(0f, 0f, 65f));   // уши
+            Piece(head, PrimitiveType.Capsule, new Vector3(0.2f, 0.05f, -0.02f), new Vector3(0.06f, 0.14f, 0.05f), skin, new Vector3(0f, 0f, -65f));
+            Piece(head, PrimitiveType.Sphere, new Vector3(0f, -0.03f, 0.13f), new Vector3(0.08f, 0.07f, 0.1f), skin);                             // нос крючком
+            Piece(head, PrimitiveType.Sphere, new Vector3(-0.06f, 0.04f, 0.11f), Vector3.one * 0.05f, MakeMat(new Color(1f, 0.85f, 0.2f), 1.5f));
+            Piece(head, PrimitiveType.Sphere, new Vector3(0.06f, 0.04f, 0.11f), Vector3.one * 0.05f, MakeMat(new Color(1f, 0.85f, 0.2f), 1.5f));
+        }
+        if (elder)
+        {
+            Piece(model, PrimitiveType.Cylinder, new Vector3(0f, 0.55f, 0f), new Vector3(0.58f, 0.52f, 0.48f), cape);                              // балахон до пола
+            Piece(head, PrimitiveType.Capsule, new Vector3(0f, -0.2f, 0.1f), new Vector3(0.18f, 0.22f, 0.1f), MakeMat(new Color(0.88f, 0.88f, 0.86f)));   // длинная белая борода
+            Piece(head, PrimitiveType.Sphere, new Vector3(-0.055f, 0.03f, 0.115f), Vector3.one * 0.045f, MakeMat(new Color(0.4f, 0.8f, 1f), 3f));   // глаза светятся ядром
+            Piece(head, PrimitiveType.Sphere, new Vector3(0.055f, 0.03f, 0.115f), Vector3.one * 0.045f, MakeMat(new Color(0.4f, 0.8f, 1f), 3f));
+        }
         if (role == VolunteerRole.Veteran) Piece(head, PrimitiveType.Sphere, new Vector3(0f, -0.11f, 0.08f), new Vector3(0.18f, 0.14f, 0.1f), MakeMat(new Color(0.75f, 0.75f, 0.72f))); // седая борода
 
         armL = Joint(model, "ArmL", new Vector3(-0.31f, 1.5f, 0f));
@@ -206,6 +233,14 @@ public class Volunteer : Interactable
                 Piece(armR, PrimitiveType.Cylinder, new Vector3(0f, -0.66f, 0.3f), new Vector3(0.05f, 0.36f, 0.05f), wood, new Vector3(90f, 0f, 0f));
                 Piece(armR, PrimitiveType.Cube, new Vector3(0f, -0.66f, 0.66f), new Vector3(0.17f, 0.17f, 0.26f), iron);
                 break;
+            case VolunteerRole.Elder:
+                Piece(armR, PrimitiveType.Cylinder, new Vector3(0f, -0.66f, 0.05f), new Vector3(0.05f, 0.85f, 0.05f), wood);   // посох
+                break;
+            case VolunteerRole.Goblin:
+                Piece(armR, PrimitiveType.Cube, new Vector3(0f, -0.66f, 0.25f), new Vector3(0.04f, 0.02f, 0.4f), iron);   // нож
+                break;
+            case VolunteerRole.Prisoner:
+                break;
             case VolunteerRole.Herald:
                 Piece(armR, PrimitiveType.Cylinder, new Vector3(0f, -0.66f, 0.08f), new Vector3(0.06f, 0.14f, 0.06f), MakeMat(new Color(0.86f, 0.8f, 0.64f)), new Vector3(0f, 0f, 90f));
                 break;
@@ -222,6 +257,7 @@ public class Volunteer : Interactable
                     Piece(armL, PrimitiveType.Cylinder, new Vector3(-0.08f, -0.5f, 0.05f), new Vector3(0.55f, 0.03f, 0.55f), MakeMat(new Color(0.35f, 0.12f, 0.1f)), new Vector3(0f, 0f, 90f)); // щит
                 break;
         }
+        if (goblin) model.localScale = Vector3.one * 0.72f;
         SetLayerRecursive(model.gameObject, 2);
         renderers = model.GetComponentsInChildren<Renderer>();
     }
@@ -312,7 +348,7 @@ public class Volunteer : Interactable
     public void TakeHit(float dmg)
     {
         if (IsDead || IsHidden) return;
-        float k = role == VolunteerRole.Veteran ? 0.75f : role == VolunteerRole.Protos ? 0.4f : 1f;
+        float k = role == VolunteerRole.Veteran ? 0.75f : role == VolunteerRole.Protos ? 0.4f : role == VolunteerRole.Goblin ? 0.3f : 1f;
         Health -= dmg * k;
         lastHurt = Time.time;
         hurtFlash = 1f;
@@ -368,7 +404,23 @@ public class Volunteer : Interactable
         foeTimer -= Time.deltaTime;
         if (foeTimer <= 0f || (foe != null && foe.Health <= 0f)) { foeTimer = 0.25f; foe = Peaceful ? null : FindFoe(); }
         Anim = 0;
-        if (Time.time < dodgeUntil)
+        // паника: сильно ранен и тварь рядом — бежит прочь, зовёт на помощь
+        if (role != VolunteerRole.Protos && foe != null && HealthFraction < 0.35f && Time.time > panicReady
+            && Vector3.Distance(foe.transform.position, transform.position) < 6f)
+        {
+            panicUntil = Time.time + Random.Range(2.5f, 4f);
+            panicReady = panicUntil + Random.Range(6f, 10f);
+            winding = false;
+            StoryDirector.Bark(this, true);
+        }
+        if (Time.time < panicUntil && foe != null)
+        {
+            Vector3 away = transform.position - foe.transform.position; away.y = 0f;
+            Vector3 home = post - transform.position; home.y = 0f;
+            move = (away.normalized * 1.2f + home.normalized * 0.5f).normalized; spd = 5.6f;
+            face = move;
+        }
+        else if (Time.time < dodgeUntil)
         {
             move = dodgeDir; spd = 6.5f;
             if (foe != null) { face = foe.transform.position - transform.position; face.y = 0f; }
@@ -428,12 +480,20 @@ public class Volunteer : Interactable
                 Vector3 moved = transform.position - lastPos; moved.y = 0f;
                 stuckTime = moved.magnitude < spd * Time.deltaTime * 0.25f ? stuckTime + Time.deltaTime : 0f;
                 if (stuckTime > 5f && routeIndex < route.Count) { TeleportTo(route[routeIndex], transform.eulerAngles.y); routeIndex++; stuckTime = 0f; }
-                if (routeIndex >= route.Count) mode = guardAfterRoute ? Mode.Guard : Mode.Idle;
+                if (routeIndex >= route.Count) { if (loopRoute && route.Count > 1) routeIndex = 0; else mode = guardAfterRoute ? Mode.Guard : Mode.Idle; }
+            }
+            else if (mode == Mode.Follow && followTarget != null)
+            {
+                Vector3 to = followTarget.position - transform.position; to.y = 0f;
+                float d = to.magnitude;
+                if (d > 12f) TeleportTo(followTarget.position - followTarget.forward * 1.5f, followTarget.eulerAngles.y);
+                else if (d > 2.4f) { move = to / d; spd = d > 5f ? 5.2f : 3.2f; face = to; }
+                else face = to;
             }
             else if (mode == Mode.Guard)
             {
                 bool night = GameDirector.Instance != null && GameDirector.Instance.IsNight;
-                if (night || Speaking || StoryDirector.CinematicOn || role == VolunteerRole.Protos)
+                if (night || Speaking || StoryDirector.CinematicOn || role == VolunteerRole.Protos || role == VolunteerRole.Goblin || role == VolunteerRole.Elder || role == VolunteerRole.Prisoner)
                 {
                     Vector3 to = post - transform.position; to.y = 0f;
                     if (to.magnitude > 0.7f && !Speaking) { move = to.normalized; spd = to.magnitude > 4f ? 4.5f : 2.2f; face = to; }

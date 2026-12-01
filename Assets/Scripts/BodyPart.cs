@@ -44,6 +44,8 @@ public static class EnemyBody
         if (kind == EnemyKind.Dragon) return BuildDragon(vis, body, eye);
         var parts = new BodyPart[7];
         bool brute = kind == EnemyKind.Brute;
+        bool raider = kind == EnemyKind.Raider;   // человек: прямая спина, голова в платке, сабля
+        Material skin = raider ? Interactable.MakeMat(new Color(0.7f, 0.52f, 0.4f)) : body;
 
         // Ноги (сустав — бедро на высоте 0.9)
         for (int s = -1; s <= 1; s += 2)
@@ -58,18 +60,30 @@ public static class EnemyBody
         }
 
         // Туловище — сгорблено вперёд
-        BodyPart torso = Pivot(vis, BodyPartType.Torso, new Vector3(0f, 0.9f, 0f), new Vector3(20f, 0f, 0f));
-        Prim(torso.transform, PrimitiveType.Capsule, new Vector3(0f, 0.33f, 0f), new Vector3(0.75f, 0.42f, 0.6f), Vector3.zero, body, true);
-        for (int i = 0; i < 3; i++) // шипы на спине
+        BodyPart torso = Pivot(vis, BodyPartType.Torso, new Vector3(0f, 0.9f, 0f), new Vector3(raider ? 4f : 20f, 0f, 0f));
+        Prim(torso.transform, PrimitiveType.Capsule, new Vector3(0f, 0.33f, 0f), raider ? new Vector3(0.6f, 0.4f, 0.4f) : new Vector3(0.75f, 0.42f, 0.6f), Vector3.zero, body, true);
+        if (raider) Prim(torso.transform, PrimitiveType.Cube, new Vector3(0f, 0.02f, 0f), new Vector3(0.62f, 0.1f, 0.42f), Vector3.zero, Interactable.MakeMat(new Color(0.35f, 0.1f, 0.08f)), false);   // кушак
+        for (int i = 0; i < (raider ? 0 : 3); i++) // шипы на спине
             Prim(torso.transform, PrimitiveType.Cube, new Vector3(0f, 0.6f - i * 0.22f, -0.3f - i * 0.03f), new Vector3(0.08f, 0.3f, 0.08f), new Vector3(-35f, 0f, 0f), body, false);
         if (brute) Prim(torso.transform, PrimitiveType.Cube, new Vector3(0f, 0.6f, 0f), new Vector3(1.15f, 0.28f, 0.62f), Vector3.zero, body, false); // плечи
         parts[(int)BodyPartType.Torso] = torso;
 
         // Голова
         BodyPart head = Pivot(torso.transform, BodyPartType.Head, new Vector3(0f, 0.75f, 0.12f), new Vector3(-20f, 0f, 0f));
-        Prim(head.transform, PrimitiveType.Sphere, new Vector3(0f, 0.15f, 0.15f), new Vector3(0.55f, 0.48f, 0.6f), Vector3.zero, body, true);
-        Prim(head.transform, PrimitiveType.Sphere, new Vector3(-0.12f, 0.2f, 0.43f), Vector3.one * 0.1f, Vector3.zero, eye, false);
-        Prim(head.transform, PrimitiveType.Sphere, new Vector3(0.12f, 0.2f, 0.43f), Vector3.one * 0.1f, Vector3.zero, eye, false);
+        if (raider)
+        {
+            Prim(head.transform, PrimitiveType.Sphere, new Vector3(0f, 0.12f, 0.02f), new Vector3(0.3f, 0.34f, 0.3f), Vector3.zero, skin, true);
+            Prim(head.transform, PrimitiveType.Sphere, new Vector3(0f, 0.2f, -0.01f), new Vector3(0.33f, 0.24f, 0.33f), Vector3.zero, Interactable.MakeMat(new Color(0.55f, 0.1f, 0.08f)), false);   // платок
+            Prim(head.transform, PrimitiveType.Sphere, new Vector3(0f, 0.02f, 0.1f), new Vector3(0.26f, 0.16f, 0.16f), Vector3.zero, Interactable.MakeMat(new Color(0.12f, 0.08f, 0.05f)), false);  // борода
+            Prim(head.transform, PrimitiveType.Sphere, new Vector3(-0.06f, 0.15f, 0.15f), Vector3.one * 0.04f, Vector3.zero, Interactable.MakeMat(new Color(0.05f, 0.05f, 0.05f)), false);
+            Prim(head.transform, PrimitiveType.Sphere, new Vector3(0.06f, 0.15f, 0.15f), Vector3.one * 0.04f, Vector3.zero, Interactable.MakeMat(new Color(0.05f, 0.05f, 0.05f)), false);
+        }
+        else
+        {
+            Prim(head.transform, PrimitiveType.Sphere, new Vector3(0f, 0.15f, 0.15f), new Vector3(0.55f, 0.48f, 0.6f), Vector3.zero, body, true);
+            Prim(head.transform, PrimitiveType.Sphere, new Vector3(-0.12f, 0.2f, 0.43f), Vector3.one * 0.1f, Vector3.zero, eye, false);
+            Prim(head.transform, PrimitiveType.Sphere, new Vector3(0.12f, 0.2f, 0.43f), Vector3.one * 0.1f, Vector3.zero, eye, false);
+        }
         if (brute)
         {
             Prim(head.transform, PrimitiveType.Cube, new Vector3(-0.22f, 0.42f, 0.2f), new Vector3(0.08f, 0.35f, 0.08f), new Vector3(-30f, 0f, -25f), body, false); // рога
@@ -80,11 +94,16 @@ public static class EnemyBody
         // Руки-когти (сустав — плечо), тянутся вперёд
         for (int s = -1; s <= 1; s += 2)
         {
-            BodyPart arm = Pivot(torso.transform, s < 0 ? BodyPartType.ArmL : BodyPartType.ArmR, new Vector3(0.45f * s, 0.62f, 0.05f), new Vector3(-40f, 0f, -8f * s));
+            BodyPart arm = Pivot(torso.transform, s < 0 ? BodyPartType.ArmL : BodyPartType.ArmR, new Vector3((raider ? 0.36f : 0.45f) * s, 0.62f, 0.05f), new Vector3(raider ? -20f : -40f, 0f, -8f * s));
             Prim(arm.transform, PrimitiveType.Cube, new Vector3(0f, -0.17f, 0f), new Vector3(0.15f, 0.37f, 0.15f), Vector3.zero, body, true);   // плечо
             Transform elbow = Bend(arm.transform, "Elbow", new Vector3(0f, -0.34f, 0f));
             Prim(elbow, PrimitiveType.Cube, new Vector3(0f, -0.17f, 0f), new Vector3(0.13f, 0.36f, 0.13f), Vector3.zero, body, true);          // предплечье
-            Prim(elbow, PrimitiveType.Cube, new Vector3(0f, -0.36f, 0.1f), new Vector3(0.07f, 0.07f, 0.3f), Vector3.zero, body, false);          // коготь
+            if (!raider) Prim(elbow, PrimitiveType.Cube, new Vector3(0f, -0.36f, 0.1f), new Vector3(0.07f, 0.07f, 0.3f), Vector3.zero, body, false);          // коготь
+            else
+            {
+                Prim(elbow, PrimitiveType.Sphere, new Vector3(0f, -0.38f, 0f), Vector3.one * 0.11f, Vector3.zero, skin, false);   // кисть
+                if (s > 0) Prim(elbow, PrimitiveType.Cube, new Vector3(0f, -0.4f, 0.42f), new Vector3(0.04f, 0.09f, 0.8f), new Vector3(-10f, 0f, 0f), Interactable.MakeMat(new Color(0.7f, 0.72f, 0.75f)), false);   // сабля
+            }
             arm.bend = elbow;
             parts[(int)arm.type] = arm;
         }

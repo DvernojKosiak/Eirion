@@ -1175,54 +1175,54 @@ public static class EirionSceneBuilder
         Volunteer herald = Npc(squad, 0, "Глашатай Вердана", "из Конта", VolunteerRole.Herald, new Vector3(55f, 0.25f, -73f), -51f,
             new Color(0.5f, 0.1f, 0.08f), new Color(0.35f, 0.06f, 0.06f), new Color(0.1f, 0.08f, 0.06f), false, false, 100f, 0f, Vector3.zero, 0f,
             new[] { "Не задерживай меня, доброволец." });
-        Npc(squad, 1, "Гедрик", "ветеран Раскола", VolunteerRole.Veteran, new Vector3(46f, 0.25f, -66f), 150f,
+        Npc(squad, 1, "Гедрик", "старшина артели", VolunteerRole.Veteran, new Vector3(46f, 0.25f, -66f), 150f,
             new Color(0.3f, 0.3f, 0.32f), new Color(0.35f, 0.1f, 0.08f), new Color(0.6f, 0.6f, 0.58f), false, true, 240f, 26f, new Vector3(0f, Top, 30f), 0f,
             new[]
             {
-                "Я служил ещё при Олдруине. Видел первую станцию Олдруина. Громадина выше гор, далеко на востоке, за Расколом. Отсюда её не видно, и слава Щиту.",
-                "Паладины «Потока» не стареют и не устают. Будь их тут хоть двое — мы бы спали спокойно. Но паладинов к нам не пришлют.",
-                "Говорят, Олдруин прыгнул в ядро и стал Щитом. Жив ли он — не знаю. Но Щит держит, значит, его воля жива.",
-                "Ты третий отряд, что я встречаю у этих стен. Остальных уже нет. Не спрашивай.",
+                "Я сорок лет строю. Мосты, мельницы, амбары. Крепостей не строил ни разу. Да и никто из нас.",
+                "Мне сказали: отстроим стены, и домой. Я поверил. Старый дурак.",
+                "Держитесь вместе. Это всё, что я знаю про войну.",
+                "У меня в Конте внучка. Обещал ей привезти серебряную ложку с жалованья.",
             });
         Npc(squad, 2, "Брам", "кузнец из Густода", VolunteerRole.Smith, new Vector3(44f, 0.25f, -69f), 120f,
             new Color(0.4f, 0.27f, 0.17f), new Color(0.22f, 0.16f, 0.1f), new Color(0.15f, 0.1f, 0.06f), false, false, 200f, 30f, new Vector3(-2.5f, Top, 27f), 0f,
             new[]
             {
-                "Я из Густода, как и ты. Озёрный город, туман по утрам... Вернуться бы.",
-                "Сталь у нас добрая, а платят медью. Затем и записался.",
-                "Молот — он и в кузне молот, и у Раскола. Только тут наковальня кусается.",
+                "Я кузнец, Тото. Подковы, гвозди, петли. Меч мне сунули в руки на пристани.",
+                "Платят серебром, сказали. Я и записался. Долги, понимаешь.",
+                "Если честно, у меня руки трясутся. Не говори остальным.",
             });
         Npc(squad, 3, "Ульф", "плотник из Конта", VolunteerRole.Fighter, new Vector3(48f, 0.25f, -63f), 170f,
             new Color(0.25f, 0.3f, 0.2f), new Color(0.2f, 0.18f, 0.12f), new Color(0.35f, 0.2f, 0.1f), false, false, 140f, 17f, new Vector3(2.5f, Top, 27f), 0f,
             new[]
             {
-                "В Конте, во дворце, у окна стоит золотая статуя Морриса. Говорят, внутри — он сам.",
-                "Сенат, король... В Конте все грызутся за власть, а умирать посылают нас.",
-                "Частокол ставь в два ряда. Одного ряда твари даже не замечают.",
+                "Я плотник. Мне бы рубанок и доску ровную. А тут... это.",
+                "Частокол ставь в два ряда. Это я умею. Остальное — нет.",
+                "Жена говорила: не езжай. Надо было слушать.",
             });
         Npc(squad, 4, "Йоста", "парень из Тривении", VolunteerRole.Fighter, new Vector3(51f, 0.25f, -64f), 200f,
             new Color(0.45f, 0.38f, 0.25f), new Color(0.3f, 0.25f, 0.15f), new Color(0.8f, 0.65f, 0.35f), false, false, 110f, 13f, new Vector3(0f, Top, 24f), 0f,
             new[]
             {
-                "Мама думает, я в Тривении на ярмарке. Не говори ей, ладно?",
-                "А правда, что за Расколом драконы? Настоящие?",
-                "Я никогда не держал меч. Только вилы. Но я научусь, честно.",
+                "Мама думает, я на ярмарке в Тривении. Не говори ей, ладно?",
+                "Я никогда не держал меч. Только вилы. Тото, а ты держал?",
+                "Ночью я слышал, как оно скребётся у стены. Я не спал.",
             });
-        Npc(squad, 5, "Мира", "лучница из Густода", VolunteerRole.Archer, new Vector3(43f, 0.25f, -73f), 100f,
+        Npc(squad, 5, "Мира", "охотница из Густода", VolunteerRole.Archer, new Vector3(43f, 0.25f, -73f), 100f,
             new Color(0.2f, 0.28f, 0.32f), new Color(0.15f, 0.25f, 0.2f), new Color(0.3f, 0.12f, 0.06f), true, false, 110f, 0f, new Vector3(-9f, Top, 20f), 10f,
             new[]
             {
-                "Целься в голову, Тото. Без головы твари не ходят... обычно.",
-                "Отец говорил: у Раскола честному человеку делать нечего. Вот я и здесь.",
-                "Отсюда видно весь двор у северных ворот. Ни одна не проскочит.",
+                "Лук мой, охотничий. На зайцев. Не знаю, берёт ли он этих.",
+                "Я пошла за братом. Он записался во второй отряд. Его здесь нет.",
+                "Когда начнётся, держись рядом со мной. Мне так спокойнее.",
             });
         Npc(squad, 6, "Сив", "охотница с севера", VolunteerRole.Archer, new Vector3(47f, 0.25f, -75f), 80f,
             new Color(0.32f, 0.26f, 0.2f), new Color(0.25f, 0.28f, 0.22f), new Color(0.12f, 0.1f, 0.08f), true, false, 120f, 0f, new Vector3(9f, Top, 20f), -10f,
             new[]
             {
-                "Я охотилась на севере, у гоблинских земель. Гоблины не злые. Просто их никто не слушает.",
-                "Чужаки падают сквозь Щит чаще, чем думают в Конте. Далеко на севере лежит целый разбитый корабль.",
-                "Проситы с Протоса снова точат мечи на Трео. Будто нам тварей мало.",
+                "Я белок била, на севере. В глаз, чтобы шкурку не портить. Тварей в глаз тоже можно?",
+                "Мы ведь строители. Кто додумался послать сюда строителей?",
+                "Не смотри на восток долго. Там тьма шевелится.",
             });
 
         // ---- Режиссёр сюжета ----
@@ -1243,6 +1243,7 @@ public static class EirionSceneBuilder
         };
 
         BuildCapsule();
+        BuildChapter2(sd);
 
         // ---- Записки ----
         root = new GameObject("Lore_Notes").transform;
@@ -1264,6 +1265,30 @@ public static class EirionSceneBuilder
         Box("NoticeBoard_Shelf", new Vector3(6f, Top + 0.72f, -37.85f), new Vector3(1.7f, 0.06f, 0.36f), darkWood);
         Note(1, new Vector3(6f, Top + 0.76f, -37.85f), LoreNote.Look.Parchment);
 
+        // ---- Северные ворота: брёвна лежат рядом, в третий день их заколачивают (E) ----
+        root = new GameObject("NorthGate_Story").transform;
+        for (int i = 0; i < 4; i++)
+            Box("GateLogPile", new Vector3(-4.5f, Top + 0.25f + i * 0.45f, WallLine - 6f + (i % 2) * 0.2f), new Vector3(0.45f, 0.45f, 3.2f), darkWood).transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+        GameObject bar = new GameObject("GateBarricade");
+        bar.transform.SetParent(root, false);
+        for (int i = 0; i < 5; i++)
+        {
+            GameObject log = Part(bar.transform, PrimitiveType.Cylinder, new Vector3(0f, Top + 0.5f + i * 0.7f, WallLine - 1.5f), new Vector3(0.5f, 3.4f, 0.5f), darkWood, new Vector3(0f, 0f, 90f + (i % 2 == 0 ? 4f : -4f)));
+            log.name = "GateLog";
+        }
+        Part(bar.transform, PrimitiveType.Cube, new Vector3(-2.2f, Top + 1.8f, WallLine - 1.1f), new Vector3(0.3f, 3.6f, 0.3f), darkWood, new Vector3(0f, 0f, 20f));
+        Part(bar.transform, PrimitiveType.Cube, new Vector3(2.2f, Top + 1.8f, WallLine - 1.1f), new Vector3(0.3f, 3.6f, 0.3f), darkWood, new Vector3(0f, 0f, -20f));
+        bar.SetActive(false);
+        sd.gateBarricade = bar;
+        GameObject useGo = new GameObject("GateUse");
+        useGo.transform.SetParent(root, false);
+        useGo.transform.position = new Vector3(0f, Top, WallLine - 4f);
+        StoryUse gu = useGo.AddComponent<StoryUse>();
+        gu.prompt = "E — заколотить ворота";
+        gu.eventCode = StoryDirector.EvGate;
+        gu.fromStage = StoryDirector.StDay3; gu.toStage = StoryDirector.StDay3;
+        gu.range = 4.5f;
+
         // ---- Инструменты, которые надо найти (в начале у героя только меч и лук) ----
         root = new GameObject("Tool_Pickups").transform;
         Pickup(Tool.Hammer, new Vector3(18.5f, Top + 0.05f, -20.5f));     // у верстака
@@ -1283,6 +1308,218 @@ public static class EirionSceneBuilder
                 pShirt, pCape, pHair, false, true, 450f, 50f, new Vector3(-8f + i * 4f, Top, -18f), 0f, new[] { "..." });
             s.startHidden = true;
         }
+    }
+
+    // ================= Глава 2: Протос — темница, двор со стражей, гавань, корабль в море, скала Офелия =================
+    static readonly Vector3 ProtosIsle = new Vector3(1500f, 0f, 0f);
+
+    static void Lamp(Vector3 pos, float range = 9f)
+    {
+        GameObject lg = new GameObject("Lamp");
+        lg.transform.SetParent(root, false);
+        lg.transform.position = pos;
+        Light l = lg.AddComponent<Light>();
+        l.type = LightType.Point; l.color = new Color(1f, 0.6f, 0.3f); l.range = range; l.intensity = 2.2f; l.shadows = LightShadows.None;
+        GameObject f = Part(lg.transform, PrimitiveType.Cube, Vector3.zero, new Vector3(0.18f, 0.26f, 0.18f), torchFlame, new Vector3(0f, 45f, 0f), false);
+        f.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    static void BuildChapter2(StoryDirector sd)
+    {
+        Vector3 I = ProtosIsle;
+        root = new GameObject("Chapter2_Protos").transform;
+        Material ground = Mat("ProtosGround", new Color(0.42f, 0.4f, 0.34f));
+        Material sea = Mat("Sea", new Color(0.05f, 0.12f, 0.18f), new Color(0.0f, 0.02f, 0.04f));
+        Material bars = iron;
+        Material sail = Mat("Sail", new Color(0.78f, 0.74f, 0.64f));
+
+        // остров и море
+        Box("ProtosIsland", I + new Vector3(0f, -2f, 0f), new Vector3(170f, 4f, 170f), ground);
+        GameObject seaGo = Box("Sea", new Vector3(I.x, -1.2f, I.z - 300f), new Vector3(1400f, 0.2f, 1400f), sea);
+        Object.DestroyImmediate(seaGo.GetComponent<Collider>());
+
+        // ---- темница: коридор (z 12..20), камеры к северу (z 20..30), караулка ----
+        const float H = 4.5f;
+        Vector3 c = I;
+        Box("Prison_Floor", c + new Vector3(0f, 0.05f, 21f), new Vector3(48f, 0.1f, 20f), dungeonFloor);
+        Box("Prison_Roof", c + new Vector3(0f, H + 0.2f, 21f), new Vector3(48.5f, 0.4f, 20.5f), stone);
+        Box("Prison_WallN", c + new Vector3(0f, H / 2f, 31f), new Vector3(48f, H, 0.6f), stone);
+        Box("Prison_WallS", c + new Vector3(0f, H / 2f, 11f), new Vector3(48f, H, 0.6f), stone);
+        Box("Prison_WallW", c + new Vector3(-24f, H / 2f, 21f), new Vector3(0.6f, H, 20f), stone);
+        // восточная стена с выходом (z 14..18)
+        Box("Prison_WallE", c + new Vector3(24f, H / 2f, 12.5f), new Vector3(0.6f, H, 3f), stone);
+        Box("Prison_WallE", c + new Vector3(24f, H / 2f, 24.5f), new Vector3(0.6f, H, 13f), stone);
+        Box("Prison_WallE_Top", c + new Vector3(24f, H - 0.6f, 16f), new Vector3(0.6f, 1.2f, 4f), stone);
+        // перегородки камер (x -22, -16.5, -11, -5.5, 0) и стена караулки (4, 14)
+        float[] xs = { -22f, -11f, -5.5f, 0f, 4f, 14f };
+        foreach (float x in xs) Box("Cell_Wall", c + new Vector3(x, H / 2f, 25.5f), new Vector3(0.5f, H, 11f), stone);
+        // между Тото и Шпаком — решётка (поговорить можно, пройти нельзя)
+        for (int i = 0; i < 12; i++) Box("Cell_Bars", c + new Vector3(-16.5f, H / 2f, 20.5f + i * 0.9f), new Vector3(0.1f, H, 0.1f), bars);
+        // передние стены камер с дверными проёмами (дверь — решётка, поднимается)
+        float[] cellCenters = { -19.25f, -13.75f, -8.25f, -2.75f };
+        Transform[] doors = new Transform[4];
+        for (int k = 0; k < cellCenters.Length; k++)
+        {
+            float cx = cellCenters[k];
+            Box("Cell_Front", c + new Vector3(cx - 1.95f, H / 2f, 20f), new Vector3(1.6f, H, 0.4f), stone);
+            Box("Cell_Front", c + new Vector3(cx + 1.95f, H / 2f, 20f), new Vector3(1.6f, H, 0.4f), stone);
+            Box("Cell_Front_Top", c + new Vector3(cx, H - 0.8f, 20f), new Vector3(2.3f, 1.6f, 0.4f), stone);
+            GameObject door = new GameObject("CellDoor");
+            door.transform.SetParent(root, false);
+            door.transform.position = c + new Vector3(cx, 1.3f, 20f);
+            for (int b = 0; b < 6; b++) Part(door.transform, PrimitiveType.Cube, new Vector3(-0.95f + b * 0.38f, 0f, 0f), new Vector3(0.09f, 2.6f, 0.09f), bars);
+            Part(door.transform, PrimitiveType.Cube, new Vector3(0f, 0.6f, 0f), new Vector3(2.2f, 0.1f, 0.1f), bars);
+            doors[k] = door.transform;
+            Box("Cell_Straw", c + new Vector3(cx, 0.12f, 28.5f), new Vector3(2.4f, 0.15f, 1.6f), Mat("Straw", new Color(0.5f, 0.42f, 0.22f)));
+            Lamp(c + new Vector3(cx, 3.6f, 19f), 6f);
+        }
+        // караулка: проём в передней стене, стол, лук
+        Box("Guard_Front", c + new Vector3(5.5f, H / 2f, 20f), new Vector3(3f, H, 0.4f), stone);
+        Box("Guard_Front", c + new Vector3(12.5f, H / 2f, 20f), new Vector3(3f, H, 0.4f), stone);
+        Box("Guard_Table", c + new Vector3(9f, 0.45f, 27f), new Vector3(2.4f, 0.9f, 1.2f), darkWood);
+        Lamp(c + new Vector3(9f, 3.4f, 25f), 8f);
+        Pickup(Tool.Bow, c + new Vector3(9f, 0.95f, 27f));
+        Lamp(c + new Vector3(10f, 3.6f, 15f), 8f);
+        Lamp(c + new Vector3(-10f, 3.6f, 15f), 8f);
+
+        // ---- двор: ящики-укрытия, факелы, стена у гавани ----
+        Random.State saved = Random.state;
+        Random.InitState(2222);
+        Vector3[] crates =
+        {
+            new Vector3(30f, 0f, 10f), new Vector3(34f, 0f, 2f), new Vector3(29f, 0f, -8f), new Vector3(38f, 0f, -16f),
+            new Vector3(44f, 0f, 8f), new Vector3(47f, 0f, -4f), new Vector3(52f, 0f, 12f), new Vector3(55f, 0f, -20f),
+            new Vector3(35f, 0f, -38f), new Vector3(46f, 0f, -44f), new Vector3(58f, 0f, -40f), new Vector3(42f, 0f, -60f),
+            new Vector3(50f, 0f, -70f), new Vector3(33f, 0f, -70f), new Vector3(62f, 0f, 2f),
+        };
+        foreach (Vector3 cp in crates)
+        {
+            float sz = Random.Range(1.4f, 2.2f);
+            GameObject cr = Box("Crate", I + cp + new Vector3(0f, sz / 2f, 0f), new Vector3(sz, sz, sz), wood);
+            cr.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 90f), 0f);
+            if (Random.value < 0.6f) Box("Crate", I + cp + new Vector3(Random.Range(-0.4f, 0.4f), sz + 0.5f, 0f), new Vector3(1f, 1f, 1f), wood);
+        }
+        Random.state = saved;
+        Box("Yard_Wall", I + new Vector3(70f, 2f, -10f), new Vector3(0.8f, 4f, 100f), stone);
+        Box("Yard_Wall", I + new Vector3(20f, 2f, -45f), new Vector3(0.8f, 4f, 70f), stone);
+        foreach (Vector3 lp in new[] { new Vector3(28f, 3f, 16f), new Vector3(50f, 3f, 20f), new Vector3(60f, 3f, -10f), new Vector3(40f, 3f, -30f), new Vector3(40f, 3f, -80f), new Vector3(40f, 3f, -104f) })
+        {
+            Box("LampPost", I + lp - new Vector3(0f, 1.6f, 0f), new Vector3(0.2f, 3f, 0.2f), darkWood);
+            Lamp(I + lp, 12f);
+        }
+
+        // ---- гавань: причал, трап ----
+        Box("Pier", I + new Vector3(40f, -0.3f, -97f), new Vector3(5f, 0.6f, 26f), darkWood);
+        for (int i = 0; i < 6; i++)
+            foreach (float sx in new[] { -2.3f, 2.3f })
+                Box("Pier_Pile", I + new Vector3(40f + sx, -1.5f, -86f - i * 4.5f), new Vector3(0.4f, 3f, 0.4f), darkWood);
+        GameObject gang = new GameObject("Gangway");
+        gang.transform.SetParent(root, false);
+        gang.transform.position = I + new Vector3(41.5f, 0f, -106f);
+        StoryUse gu = gang.AddComponent<StoryUse>();
+        gu.prompt = "E — прыгнуть на корабль";
+        gu.eventCode = StoryDirector.EvC2; gu.eventArg = 2;
+        gu.fromStage = StoryDirector.C2Sneak; gu.toStage = StoryDirector.C2Sneak;
+        gu.range = 4f;
+
+        // ---- корабль (стоит у причала; в сценке уходит в море) ----
+        Vector3 dock = I + new Vector3(47.5f, 0f, -108f);
+        Vector3 seaPos = new Vector3(I.x, 0f, I.z - 400f);
+        Transform shipRoot = new GameObject("Ship_Protos_Trader").transform;
+        shipRoot.SetParent(root, false);
+        shipRoot.position = dock;
+        Transform keep = root;
+        root = shipRoot;
+        Box("Hull", dock + new Vector3(0f, 0.9f, 0f), new Vector3(5f, 2.2f, 16f), darkWood);
+        Box("Hull_Bow", dock + new Vector3(0f, 1.0f, 8.6f), new Vector3(3.4f, 2f, 2f), darkWood).transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+        Box("Deck", dock + new Vector3(0f, 2.1f, 0f), new Vector3(4.6f, 0.2f, 15.4f), wood);
+        foreach (float sx in new[] { -2.4f, 2.4f }) Box("Rail", dock + new Vector3(sx, 2.6f, 0f), new Vector3(0.2f, 0.8f, 15.4f), darkWood);
+        foreach (float sz in new[] { -7.6f, 7.6f }) Box("Rail", dock + new Vector3(0f, 2.6f, sz), new Vector3(4.8f, 0.8f, 0.2f), darkWood);
+        foreach (float mz in new[] { 1.5f, -4f })
+        {
+            Box("Mast", dock + new Vector3(0f, 6f, mz), new Vector3(0.3f, 7.6f, 0.3f), darkWood);
+            GameObject sl = Box("Sail", dock + new Vector3(0f, 6.8f, mz + 0.3f), new Vector3(4.2f, 4.2f, 0.08f), sail);
+            Object.DestroyImmediate(sl.GetComponent<Collider>());
+        }
+        foreach (Transform t in shipRoot.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = false;
+        root = keep;
+        // лодка захватчиков у левого борта (появляется в бою)
+        GameObject raid = new GameObject("RaiderBoat");
+        raid.transform.SetParent(root, false);
+        raid.transform.position = seaPos + new Vector3(-5.5f, 0f, 0f);
+        Part(raid.transform, PrimitiveType.Cube, new Vector3(0f, 0.2f, 0f), new Vector3(3f, 1.4f, 9f), Mat("RaiderHull", new Color(0.08f, 0.07f, 0.07f)));
+        Part(raid.transform, PrimitiveType.Cube, new Vector3(0f, 4f, 0f), new Vector3(0.2f, 6f, 0.2f), darkWood);
+        Part(raid.transform, PrimitiveType.Cube, new Vector3(0f, 4.6f, 0.2f), new Vector3(3f, 3f, 0.06f), Mat("BlackSail", new Color(0.05f, 0.05f, 0.05f)), default, false);
+        raid.SetActive(false);
+
+        // ---- скала Офелия (вдалеке, для конца главы; по ней — Глава 3) ----
+        Vector3 rock = new Vector3(I.x + 30f, 0f, I.z - 700f);
+        Random.InitState(3131);
+        for (int i = 0; i < 7; i++)
+        {
+            Vector3 off = new Vector3(Random.Range(-18f, 18f), 0f, Random.Range(-18f, 18f));
+            float h = Random.Range(25f, 60f);
+            GameObject sp = Box("OfeliaRock", rock + off + new Vector3(0f, h / 2f - 4f, 0f), new Vector3(Random.Range(12f, 22f), h, Random.Range(12f, 22f)), rockMat);
+            sp.transform.rotation = Quaternion.Euler(Random.Range(-8f, 8f), Random.Range(0f, 90f), Random.Range(-8f, 8f));
+        }
+        Random.state = saved;
+
+        // ---- люди ----
+        Transform folk = new GameObject("Chapter2_People").transform;
+        Volunteer sh = Npc(folk, 20, "Шпак", "гоблин", VolunteerRole.Goblin, c + new Vector3(-13.75f, 0.1f, 25f), 180f,
+            new Color(0.35f, 0.28f, 0.2f), new Color(0.25f, 0.2f, 0.15f), new Color(0.1f, 0.1f, 0.08f), false, false, 150f, 14f, c + new Vector3(-13.75f, 0.1f, 25f), 270f,
+            new[]
+            {
+                "Гоблины не злые. Просто нас никто не слушает.",
+                "Мои родичи давно ушли на север. Когда-нибудь и я к ним доберусь.",
+                "Проситы думают, что все, кто не с Протоса, — их рабы. Гоблины тоже.",
+            });
+        sh.chapter = 2;
+        Volunteer oy = Npc(folk, 21, "Ойген", "узник, рыбак с Торна", VolunteerRole.Prisoner, c + new Vector3(-8.25f, 0.1f, 26f), 180f,
+            new Color(0.3f, 0.27f, 0.22f), new Color(0.2f, 0.18f, 0.14f), new Color(0.7f, 0.7f, 0.68f), false, false, 80f, 0f, c + new Vector3(-8.25f, 0.1f, 26f), 180f,
+            new[]
+            {
+                "Меня взяли с лодкой у самого берега Торна. Говорят, Торн — их беглая собственность.",
+                "Двенадцать лет я здесь. Сначала считал дни. Потом перестал.",
+                "Если побежишь, беги через гавань. Каждую ночь там стоит торговый корабль.",
+            });
+        oy.chapter = 2;
+        Volunteer li = Npc(folk, 22, "Лис", "узник, юнга", VolunteerRole.Prisoner, c + new Vector3(-2.75f, 0.1f, 26f), 180f,
+            new Color(0.32f, 0.3f, 0.26f), new Color(0.2f, 0.2f, 0.16f), new Color(0.4f, 0.22f, 0.1f), false, false, 80f, 0f, c + new Vector3(-2.75f, 0.1f, 26f), 180f,
+            new[]
+            {
+                "Стража меняется, когда бьёт колокол. Тогда во дворе темнее всего.",
+                "Гоблин этот, Шпак, уже два раза вскрывал замок. Оба раза его ловили во дворе.",
+                "Не смотри стражникам в спину слишком долго. Они чувствуют.",
+            });
+        li.chapter = 2;
+        Vector3[][] routes =
+        {
+            new[] { I + new Vector3(30f, 0f, 22f), I + new Vector3(60f, 0f, 22f), I + new Vector3(60f, 0f, -5f), I + new Vector3(30f, 0f, -5f) },
+            new[] { I + new Vector3(32f, 0f, -30f), I + new Vector3(64f, 0f, -30f) },
+            new[] { I + new Vector3(36f, 0f, -55f), I + new Vector3(36f, 0f, -78f), I + new Vector3(56f, 0f, -78f), I + new Vector3(56f, 0f, -55f) },
+            null,
+        };
+        Vector3[] posts = { I + new Vector3(30f, 0f, 22f), I + new Vector3(32f, 0f, -30f), I + new Vector3(36f, 0f, -55f), I + new Vector3(27f, 0f, 16f) };
+        for (int i = 0; i < 4; i++)
+        {
+            Volunteer g = Npc(folk, 23 + i, "Стражник Протоса", "стража князя", VolunteerRole.Protos, posts[i] + Vector3.up * 0.1f, 90f,
+                new Color(0.85f, 0.87f, 0.9f), new Color(0.15f, 0.3f, 0.65f), new Color(0.1f, 0.1f, 0.1f), false, true, 400f, 40f, posts[i] + Vector3.up * 0.1f, 90f, new[] { "..." });
+            g.chapter = 2;
+            g.patrol = routes[i];
+        }
+
+        sd.c2Cell = c + new Vector3(-19.25f, 0.2f, 26f);
+        sd.c2Corridor = c + new Vector3(-12f, 0.2f, 15.5f);
+        sd.c2Gangway = I + new Vector3(41.5f, 0f, -106f);
+        sd.c2Sea = seaPos;
+        sd.c2Rock = rock;
+        sd.c2ShipDock = dock;
+        sd.c2Ship = shipRoot;
+        sd.c2RaiderBoat = raid;
+        sd.c2DoorPlayer = doors[0];
+        sd.c2DoorShpak = doors[1];
+        foreach (Transform d in doors) foreach (Transform t in d.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = false;
     }
 
     static void Pickup(Tool t, Vector3 pos)

@@ -123,92 +123,124 @@ public class NetworkMenu : MonoBehaviour
 
     // ================= Карта мира: главы сюжета =================
     class Chapter { public string title, place, text; public Vector2 at; public bool open; }
+    // Расположение — по схеме из лора: север сверху, Светлая половина слева, за разломом — Тёмная
     static readonly Chapter[] Chapters =
     {
-        new Chapter { title = "Глава 1. Брошенные на границе", place = "Форт у Раскола, восток Торна", at = new Vector2(0.53f, 0.47f), open = true,
-                      text = "Король Конта Вердан набирает добровольцев, чтобы отстроить крепость у самого Раскола. Тото Миссури, строитель из Густода, записывается одним из первых." },
-        new Chapter { title = "Глава 2. Цепи Протоса", place = "Протос", at = new Vector2(0.16f, 0.78f), text = "Пока закрыто." },
-        new Chapter { title = "Глава 3. Скала Офелия", place = "Скала Офелия", at = new Vector2(0.2f, 0.18f), text = "Пока закрыто." },
-        new Chapter { title = "Глава 4. Северные земли", place = "Северные земли", at = new Vector2(0.4f, 0.12f), text = "Пока закрыто." },
-        new Chapter { title = "Глава 5. Туник", place = "Туник", at = new Vector2(0.07f, 0.44f), text = "Пока закрыто." },
-        new Chapter { title = "Глава 6. Красные земли", place = "Красные земли", at = new Vector2(0.4f, 0.84f), text = "Пока закрыто." },
-        new Chapter { title = "Глава 7. Семимилион", place = "Семимилион, за Расколом", at = new Vector2(0.78f, 0.42f), text = "Пока закрыто." },
+        new Chapter { title = "Глава 1. Брошенные на границе", place = "Крепость у разлома, восток Торна", at = new Vector2(0.395f, 0.40f), open = true,
+                      text = "Король Конта Вердан набирает строителей, чтобы отстроить крепость у самого разлома. Тото Миссури, строитель из Густода, записывается одним из первых." },
+        new Chapter { title = "Глава 2. Побег с Протоса", place = "Протос, темница князя", at = new Vector2(0.27f, 0.765f), open = true,
+                      text = "Тото в темнице князя Протоса. Сосед по камере — гоблин Шпак, и у него есть план. Побег, корабль, морские захватчики и шторм." },
+        new Chapter { title = "Глава 3. Скала Офелия", place = "Скала Офелия", at = new Vector2(0.149f, 0.66f), text = "Пока закрыто." },
+        new Chapter { title = "Глава 4. Густод и Трео", place = "Густод, Трео", at = new Vector2(0.14f, 0.26f), text = "Пока закрыто." },
+        new Chapter { title = "Глава 5. Похищение", place = "Конт", at = new Vector2(0.19f, 0.36f), text = "Пока закрыто." },
+        new Chapter { title = "Глава 6. Возвращение в крепость", place = "Крепость у разлома", at = new Vector2(0.395f, 0.50f), text = "Пока закрыто." },
+        new Chapter { title = "Глава 7. Север и Семимилион", place = "Северные земли, Семимилион", at = new Vector2(0.752f, 0.385f), text = "Пока закрыто." },
+        new Chapter { title = "Глава 8. Финал в Конте", place = "Конт", at = new Vector2(0.3f, 0.4f), text = "Пока закрыто." },
     };
 
-    // Суша: несколько скруглённых пятен на карту (x, y, ширина, высота в долях карты)
-    static readonly Vector4[] Thorn = { new Vector4(0.22f, 0.26f, 0.32f, 0.46f), new Vector4(0.28f, 0.2f, 0.2f, 0.18f), new Vector4(0.3f, 0.55f, 0.24f, 0.22f), new Vector4(0.42f, 0.34f, 0.13f, 0.3f), new Vector4(0.17f, 0.4f, 0.1f, 0.2f) };
-    static readonly Vector4[] North = { new Vector4(0.28f, 0.05f, 0.24f, 0.12f), new Vector4(0.36f, 0.03f, 0.12f, 0.08f) };
-    static readonly Vector4[] Red = { new Vector4(0.3f, 0.78f, 0.2f, 0.14f), new Vector4(0.36f, 0.75f, 0.1f, 0.08f) };
-    static readonly Vector4[] Protos = { new Vector4(0.08f, 0.72f, 0.14f, 0.13f) };
-    static readonly Vector4[] Tunik = { new Vector4(0.02f, 0.38f, 0.09f, 0.13f) };
-    static readonly Vector4[] Ofelia = { new Vector4(0.17f, 0.15f, 0.05f, 0.06f) };
-    static readonly Vector4[] East = { new Vector4(0.6f, 0.18f, 0.3f, 0.6f), new Vector4(0.66f, 0.12f, 0.2f, 0.2f), new Vector4(0.64f, 0.66f, 0.22f, 0.2f) };
-
-    static void Land(Rect m, Vector4[] blobs, Color c)
+    // Земля — овал (x, y, ширина, высота в долях карты)
+    static void Oval(Rect m, float x, float y, float w, float h, Color fill, Color edge)
     {
-        foreach (Vector4 b in blobs)
-        {
-            Rect r = new Rect(m.x + b.x * m.width, m.y + b.y * m.height, b.z * m.width, b.w * m.height);
-            Hud.Fill(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), new Color(0.85f, 0.8f, 0.6f, 0.25f), Mathf.Min(r.width, r.height) * 0.45f);   // берег
-            Hud.Fill(r, c, Mathf.Min(r.width, r.height) * 0.45f);
-        }
+        Rect r = new Rect(m.x + x * m.width, m.y + y * m.height, w * m.width, h * m.height);
+        float rad = Mathf.Min(r.width, r.height) * 0.5f;
+        Hud.Fill(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), edge, rad + 2);
+        Hud.Fill(r, fill, rad);
     }
 
     static void MapLabel(Rect m, float x, float y, string text, GUIStyle st)
     {
-        GUI.Label(new Rect(m.x + x * m.width - 100, m.y + y * m.height - 10, 200, 20), text, st);
+        GUI.Label(new Rect(m.x + x * m.width - 110, m.y + y * m.height - 11, 220, 22), text, st);
+    }
+
+    static void Dot(Rect m, float x, float y, float size, Color c)
+    {
+        Hud.Fill(new Rect(m.x + x * m.width - size / 2f, m.y + y * m.height - size / 2f, size, size), c, size / 2f);
+    }
+
+    // Разлом: зубчатая линия сверху вниз
+    static void Rift(Rect m, float x)
+    {
+        Color red = new Color(0.82f, 0.22f, 0.2f);
+        int teeth = 24;
+        float step = m.height / teeth;
+        for (int i = 0; i < teeth; i++)
+        {
+            float cx = m.x + x * m.width;
+            Vector2 a = new Vector2(cx + (i % 2 == 0 ? -7f : 7f), m.y + i * step);
+            Vector2 b = new Vector2(cx + (i % 2 == 0 ? 7f : -7f), m.y + (i + 1) * step);
+            Vector2 d = b - a;
+            float len = d.magnitude;
+            float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            Matrix4x4 old = GUI.matrix;
+            GUIUtility.RotateAroundPivot(ang, a);
+            Hud.Fill(new Rect(a.x, a.y - 2f, len, 4f), red, 2f);
+            GUI.matrix = old;
+        }
     }
 
     void DrawWorldMap()
     {
-        Hud.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.03f, 0.04f, 0.06f, 1f));
-        GUI.Label(new Rect(30, 18, 600, 34), "КАРТА ЭЙРИОНА", Hud.Big);
-        GUI.Label(new Rect(30, 50, 700, 20), "Выбери главу. Открытые главы светятся, остальные откроются в следующих версиях.", Hud.Tiny);
+        Hud.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.05f, 0.06f, 1f));
+        GUI.Label(new Rect(30, 16, 900, 34), "Разлом делит Эйрион: Торн и Протос на свету, Семимилион в сердце тьмы", Hud.Big);
+        GUI.Label(new Rect(30, 48, 800, 20), "Выбери главу. Открытые главы светятся, остальные откроются в следующих версиях.", Hud.Tiny);
 
         float panelW = Mathf.Min(360f, Screen.width * 0.3f);
-        Rect m = new Rect(30, 80, Screen.width - panelW - 80, Screen.height - 110);
-        Hud.Fill(m, new Color(0.08f, 0.16f, 0.24f, 1f), 16);                                   // море
-        for (int i = 1; i < 8; i++)                                                              // сетка широт
-            Hud.Fill(new Rect(m.x + 10, m.y + m.height * i / 8f, m.width - 20, 1), new Color(1f, 1f, 1f, 0.04f));
+        float mw = Screen.width - panelW - 80, mh = Screen.height - 110;
+        mw = Mathf.Min(mw, mh * 1.66f); mh = mw / 1.66f;       // пропорции схемы
+        Rect m = new Rect(30, 80, mw, mh);
+        Color sea = new Color(0.93f, 0.91f, 0.86f), darkHalf = new Color(0.8f, 0.79f, 0.78f);
+        Color land = new Color(0.98f, 0.86f, 0.8f), landDark = new Color(0.9f, 0.8f, 0.75f), edge = new Color(0.9f, 0.4f, 0.2f);
+        Hud.Fill(m, sea, 12);
+        Hud.Fill(new Rect(m.x + m.width * 0.473f, m.y, m.width * 0.49f, m.height), darkHalf, 0);
 
-        Land(m, Thorn, new Color(0.3f, 0.42f, 0.25f));
-        Land(m, North, new Color(0.72f, 0.78f, 0.82f));
-        Land(m, Red, new Color(0.55f, 0.25f, 0.18f));
-        Land(m, Protos, new Color(0.62f, 0.62f, 0.55f));
-        Land(m, Tunik, new Color(0.35f, 0.5f, 0.32f));
-        Land(m, Ofelia, new Color(0.45f, 0.43f, 0.4f));
-        Land(m, East, new Color(0.22f, 0.24f, 0.2f));
-        // тьма над востоком
-        Rect dark = new Rect(m.x + m.width * 0.57f, m.y, m.width * 0.43f, m.height);
-        Hud.Fill(dark, new Color(0.02f, 0.0f, 0.05f, 0.62f), 16);
-        // Раскол: ломаная трещина с севера на юг
-        float[] xs = { 0.56f, 0.585f, 0.555f, 0.58f, 0.56f, 0.59f, 0.565f, 0.575f };
-        for (int i = 0; i < xs.Length; i++)
-        {
-            float y0 = 0.04f + i * 0.115f;
-            Rect seg = new Rect(m.x + xs[i] * m.width - 4, m.y + y0 * m.height, 8, m.height * 0.12f);
-            Hud.Fill(new Rect(seg.x - 4, seg.y, seg.width + 8, seg.height), new Color(0.5f, 0.15f, 0.8f, 0.25f), 6);
-            Hud.Fill(seg, new Color(0.05f, 0f, 0.08f, 1f), 4);
-        }
+        // Светлая половина
+        Oval(m, 0.04f, 0.08f, 0.38f, 0.55f, land, edge);                       // Торн
+        Oval(m, 0.205f, 0.685f, 0.185f, 0.13f, land, edge);                    // Протос
+        // Тёмная половина
+        Oval(m, 0.432f, 0.03f, 0.37f, 0.2f, landDark, edge);                   // Северные земли
+        Oval(m, 0.642f, 0.34f, 0.22f, 0.255f, landDark, new Color(0.8f, 0.2f, 0.2f));   // Семимилион
+        Oval(m, 0.613f, 0.724f, 0.296f, 0.14f, landDark, edge);                // Красные земли
+        Oval(m, 0.454f, 0.855f, 0.135f, 0.11f, landDark, edge);                // Туник
+        Rift(m, 0.465f);
+        Rift(m, 0.965f);
 
-        GUIStyle land = new GUIStyle(Hud.CenterTiny) { fontStyle = FontStyle.Bold };
-        MapLabel(m, 0.34f, 0.44f, "ТОРН", new GUIStyle(Hud.CenterBig) { normal = { textColor = new Color(1f, 1f, 1f, 0.35f) } });
-        MapLabel(m, 0.36f, 0.3f, "Конт", land);
-        MapLabel(m, 0.27f, 0.6f, "Густод", land);
-        MapLabel(m, 0.5f, 0.27f, "Трео", land);
-        MapLabel(m, 0.4f, 0.04f, "Северные земли", land);
-        MapLabel(m, 0.4f, 0.93f, "Красные земли", land);
-        MapLabel(m, 0.15f, 0.88f, "Протос", land);
-        MapLabel(m, 0.07f, 0.53f, "Туник", land);
-        MapLabel(m, 0.2f, 0.11f, "Скала Офелия", land);
-        MapLabel(m, 0.57f, 0.96f, "РАСКОЛ", new GUIStyle(Hud.CenterTiny) { normal = { textColor = new Color(0.8f, 0.6f, 1f, 0.9f) } });
-        MapLabel(m, 0.76f, 0.52f, "Семимилион", land);
+        GUIStyle big = new GUIStyle(Hud.CenterBig) { normal = { textColor = new Color(0.1f, 0.08f, 0.07f) } };
+        GUIStyle name = new GUIStyle(Hud.Center) { fontStyle = FontStyle.Normal, normal = { textColor = new Color(0.1f, 0.08f, 0.07f) } };
+        GUIStyle small = new GUIStyle(Hud.CenterTiny) { normal = { textColor = new Color(0.3f, 0.28f, 0.26f) } };
+        // города Торна
+        Dot(m, 0.226f, 0.23f, 16f, new Color(0.65f, 0.7f, 0.85f));               // озеро Густода
+        Dot(m, 0.226f, 0.23f, 8f, Color.black);
+        MapLabel(m, 0.3f, 0.23f, "Густод", name);
+        MapLabel(m, 0.3f, 0.27f, "озёрный город", small);
+        Dot(m, 0.086f, 0.316f, 8f, Color.black);
+        MapLabel(m, 0.086f, 0.355f, "Трео", name);
+        Dot(m, 0.247f, 0.33f, 8f, Color.black);
+        MapLabel(m, 0.3f, 0.33f, "Конт", new GUIStyle(name) { fontStyle = FontStyle.Bold });
+        Dot(m, 0.21f, 0.55f, 8f, Color.black);
+        MapLabel(m, 0.27f, 0.55f, "Тривения", name);
+        MapLabel(m, 0.16f, 0.46f, "Торн", big);
+        Hud.Fill(new Rect(m.x + 0.395f * m.width - 6, m.y + 0.4f * m.height - 6, 12, 12), new Color(0.15f, 0.45f, 0.85f), 2);
+        MapLabel(m, 0.395f, 0.345f, "Крепость", new GUIStyle(small) { fontStyle = FontStyle.Bold });
+        // остальное
+        Hud.Fill(new Rect(m.x + 0.149f * m.width - 7, m.y + 0.709f * m.height - 7, 14, 14), Color.black, 7);
+        Hud.Fill(new Rect(m.x + 0.149f * m.width - 5, m.y + 0.709f * m.height - 5, 10, 10), sea, 5);
+        MapLabel(m, 0.149f, 0.755f, "Скала Офелия", name);
+        MapLabel(m, 0.33f, 0.745f, "Протос", name);
+        MapLabel(m, 0.62f, 0.1f, "Северные земли", name);
+        MapLabel(m, 0.62f, 0.15f, "гоблины", small);
+        MapLabel(m, 0.752f, 0.44f, "Семимилион", new GUIStyle(name) { fontStyle = FontStyle.Bold });
+        MapLabel(m, 0.752f, 0.49f, "станция «Поток»", small);
+        MapLabel(m, 0.76f, 0.77f, "Красные земли", name);
+        MapLabel(m, 0.76f, 0.81f, "бывшие земли гномов", small);
+        MapLabel(m, 0.52f, 0.91f, "Туник", name);
+        GUI.Label(new Rect(m.x + 16, m.yMax - 26, 300, 20), "Светлая половина", new GUIStyle(Hud.Tiny) { normal = { textColor = new Color(0.3f, 0.3f, 0.3f) } });
+        GUI.Label(new Rect(m.xMax - 316, m.yMax - 26, 300, 20), "Тёмная половина", new GUIStyle(Hud.Tiny) { alignment = TextAnchor.UpperRight, normal = { textColor = new Color(0.3f, 0.3f, 0.3f) } });
 
         // квадраты глав
         for (int i = 0; i < Chapters.Length; i++)
         {
             Chapter c = Chapters[i];
-            float size = c.open ? 44f : 34f;
+            float size = c.open ? 34f : 26f;
             Rect r = new Rect(m.x + c.at.x * m.width - size / 2f, m.y + c.at.y * m.height - size / 2f, size, size);
             bool hover = r.Contains(Event.current.mousePosition);
             bool picked = pickedChapter == i;
@@ -218,9 +250,14 @@ public class NetworkMenu : MonoBehaviour
                 Hud.Fill(new Rect(r.x - 6 - pulse * 3, r.y - 6 - pulse * 3, r.width + 12 + pulse * 6, r.height + 12 + pulse * 6), new Color(1f, 0.75f, 0.3f, 0.25f), 10);
                 Hud.Fill(r, picked || hover ? new Color(1f, 0.82f, 0.4f) : new Color(0.9f, 0.62f, 0.22f), 8);
             }
-            else Hud.Fill(r, hover || picked ? new Color(0.5f, 0.5f, 0.55f, 0.95f) : new Color(0.25f, 0.25f, 0.28f, 0.95f), 6);
+            else Hud.Fill(r, hover || picked ? new Color(0.45f, 0.45f, 0.5f, 0.95f) : new Color(0.3f, 0.3f, 0.33f, 0.85f), 5);
             GUI.Label(r, (i + 1).ToString(), new GUIStyle(Hud.Center) { normal = { textColor = c.open ? new Color(0.15f, 0.08f, 0f) : new Color(1f, 1f, 1f, 0.45f) } });
-            if (hover) GUI.Label(new Rect(r.center.x - 120, r.yMax + 2, 240, 20), c.open ? c.place : "закрыто", Hud.CenterTiny);
+            if (hover)
+            {
+                Rect tip = new Rect(r.center.x - 120, r.yMax + 4, 240, 22);
+                Hud.Fill(tip, new Color(0f, 0f, 0f, 0.75f), 6);
+                GUI.Label(tip, c.open ? c.place : c.title + " · закрыто", Hud.CenterTiny);
+            }
             if (GUI.Button(r, GUIContent.none, GUIStyle.none)) pickedChapter = i;
         }
 
@@ -246,9 +283,9 @@ public class NetworkMenu : MonoBehaviour
             y += th + 20;
             if (c.open)
             {
-                if (MapButton(new Rect(x, y, w, 44), "Играть одному", true)) { showMap = false; StoryDirector.StoryMode = true; PlaySolo(); }
+                if (MapButton(new Rect(x, y, w, 44), "Играть одному", true)) { showMap = false; StoryDirector.StoryMode = true; StoryDirector.StartChapter = pickedChapter + 1; PlaySolo(); }
                 y += 54;
-                if (MapButton(new Rect(x, y, w, 44), "Создать мир для друзей", false)) { showMap = false; StoryDirector.StoryMode = true; HostForFriends(); }
+                if (MapButton(new Rect(x, y, w, 44), "Создать мир для друзей", false)) { showMap = false; StoryDirector.StoryMode = true; StoryDirector.StartChapter = pickedChapter + 1; HostForFriends(); }
                 y += 54;
             }
             else

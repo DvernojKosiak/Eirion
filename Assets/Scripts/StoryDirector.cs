@@ -22,14 +22,14 @@ using UnityEngine.InputSystem;
 // Ещё здесь: E — поговорить/прочитать (всё, что Interactable), J — дневник с записками,
 // субтитры, карточка задания слева, метка цели, сценки камерой (плавный пролёт по точкам).
 // Решает хост: рассылает всем этап, счётчики заданий и где стоят добровольцы. Игроки шлют хосту события.
-public class StoryDirector : MonoBehaviour
+public partial class StoryDirector : MonoBehaviour
 {
     public static StoryDirector Instance { get; private set; }
     public static bool StoryMode = true;           // выбор в меню (у хоста); остальным приходит от хоста
 
     public const int StIntro = 0, StLanding = 1, StToFort = 2, StPrep = 3, StNight1 = 4, StDay2 = 5,
                      StNight2 = 6, StDay3 = 7, StFinal = 8, StEnding = 9, StFree = 10;
-    public const int EvTalk = 1, EvWood = 2, EvLetter = 3, EvCell = 4, EvContinue = 6;
+    public const int EvTalk = 1, EvWood = 2, EvLetter = 3, EvCell = 4, EvContinue = 6, EvGate = 7, EvChapter2 = 8, EvC2 = 9;
 
     [Header("Сцена (ставит EirionSceneBuilder)")]
     public Airship airship;                 // дирижабль Конта
@@ -40,6 +40,7 @@ public class StoryDirector : MonoBehaviour
     public Vector3 capsulePos = new Vector3(-120f, 0f, 10f);
     public Vector3 letterPos = new Vector3(55f, 0.2f, -74f);
     public Vector3[] fortRoute;             // дорога добровольцев от площадки в форт
+    public GameObject gateBarricade;        // брёвна в северных воротах (появляются, когда заколотили)
 
     [Header("Задания")]
     public int woodGoal = 10, buildGoal = 3, meetGoal = 3, gateGoal = 4;
@@ -70,10 +71,10 @@ public class StoryDirector : MonoBehaviour
     // ================= Доступ для других скриптов =================
     public static bool GameRunning => Net.Online || NetworkManager.Singleton == null;
     public static int Stage => Instance != null ? Instance.stage : -1;
-    public static bool StoryActive => Instance != null && Instance.storyOn && Instance.stage >= 0 && Instance.stage < StFree;
+    public static bool StoryActive => Instance != null && Instance.storyOn && Instance.stage >= 0 && Instance.stage != StFree && Instance.stage != C2End;
     public static bool CellFound => Instance != null && Instance.cell;
     public static bool CinematicOn => Instance != null && Instance.cine != null;
-    public static bool NoDamage => Instance != null && Instance.storyOn && Instance.stage == StEnding;
+    public static bool NoDamage => Instance != null && Instance.storyOn && (Instance.stage == StEnding || Instance.cine != null);   // в сценке героя не бьют
 
     void Awake() { Instance = this; }
 
@@ -95,7 +96,7 @@ public class StoryDirector : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    static bool IsSquad(Volunteer v) => v != null && v.role != VolunteerRole.Herald && v.role != VolunteerRole.Protos;
+    static bool IsSquad(Volunteer v) => v != null && v.chapter == 1 && (v.role == VolunteerRole.Fighter || v.role == VolunteerRole.Archer || v.role == VolunteerRole.Veteran || v.role == VolunteerRole.Smith);
 
     static Volunteer FindRole(VolunteerRole r)
     {
@@ -136,7 +137,11 @@ public class StoryDirector : MonoBehaviour
 
     static PlayerHotbar LocalHotbar => PlayerHealth.Local != null ? PlayerHealth.Local.GetComponent<PlayerHotbar>() : null;
 
-    bool PrepDone => wood >= woodGoal && built >= buildGoal && MetCount >= meetGoal;
+    // Осмотреть форт: три места (стройка больше не обязательна)
+    static readonly Vector3[] FortSpots = { new Vector3(-16f, 4f, 9f), new Vector3(-26f, 4f, 22f), new Vector3(0f, 4f, 38f) };
+    static readonly string[] FortSpotNames = { "донжон с кристаллом", "колодец", "северные ворота" };
+    int Visited { get { int n = 0; for (int i = 0; i < FortSpots.Length; i++) if ((built & (1 << i)) != 0) n++; return n; } }
+    bool PrepDone => Visited >= FortSpots.Length && MetCount >= meetGoal;
     bool Day2Done => letter;
     bool Day3Done => gateBuilt >= gateGoal;
 
@@ -151,74 +156,85 @@ public class StoryDirector : MonoBehaviour
         { "intro", new[] {
             Narr, "Эйрион. Планета, расколотая выстрелом Чёрного Деструктора.",
             Narr, "На востоке Торна зияет Раскол. Каждую ночь из него выходят твари.",
-            Narr, "Король Конта Вердан объявил набор добровольцев: отстроить брошенную крепость у самого разлома.",
-            Narr, "Тото Миссури, строитель из Густода, записался одним из первых. Ему обещали серебро и дорогу домой.",
-            "Гедрик", "Приготовиться к высадке. Добро пожаловать к Расколу, ребята.",
+            Narr, "Король Вердан объявил набор: отстроить брошенную крепость у самого разлома. Строителям обещали серебро и дорогу домой.",
+            Narr, "Тото Миссури, строитель из Густода, записался одним из первых.",
+            "Йоста", "Это и есть крепость? Она же вся развалена...",
         } },
         { "landing", new[] {
-            "Йоста", "Это дым там, на востоке? Или тучи?",
-            "Гедрик", "Это тьма, парень. Не смотри на неё долго.",
-            "Брам", "Глашатай машет. Тото, сходи узнай, чего хочет король.",
+            "Йоста", "Там, на востоке... Это дым? Или тучи?",
+            "Гедрик", "Не знаю, парень. И знать не хочу. Не смотри туда.",
+            "Брам", "Глашатай машет. Тото, сходи узнай, что от нас хотят.",
         } },
         { "herald", new[] {
-            "Глашатай Вердана", "Добровольцы! Именем Вердана, короля Конта, эта крепость отныне ваша.",
-            "Глашатай Вердана", "Отстройте стены и держите границу. Инструмент найдёте в форте, его оставили прошлые отряды.",
-            "Глашатай Вердана", "Дирижабль вернётся за вами, когда работа будет окончена. Да хранит вас Щит.",
+            "Глашатай Вердана", "Строители! Именем короля Вердана эта крепость отныне ваша.",
+            "Глашатай Вердана", "Отстройте стены. Инструмент найдёте в форте, его оставили прошлые артели.",
+            "Глашатай Вердана", "Дирижабль вернётся за вами, когда работа будет окончена.",
+            "Йоста", "А если на нас нападут? Мы же не солдаты!",
+            "Глашатай Вердана", "Оружие вам выдано. Да хранит вас Щит.",
         } },
         { "tofort", new[] {
-            "Гедрик", "Вернётся, как же. Я у Раскола тридцать лет. Отсюда никого не забирают.",
-            "Брам", "Не каркай, старик.",
-            "Ульф", "Пошли, пока светло. Форт вон за тем холмом, дорога ведёт к южным воротам.",
+            "Ульф", "Он даже трап не убрал. Торопится, будто за ним гонятся.",
+            "Мира", "Прошлые артели... Значит, тут уже кто-то был. Где они?",
+            "Гедрик", "Хватит. Пошли, пока светло. Дорога ведёт к южным воротам.",
         } },
         { "prep", new[] {
-            Lead, "Ворота выбиты, стены в дырах. Ночью твари полезут с севера, по дороге от Раскола.",
-            "Ульф", "Прошлые бросили инструмент. Топоры у костра, молот у верстака.",
-            Lead, "Тото, бери топор, руби брёвна и латай, что успеешь. И познакомься с ребятами. Нам вместе стоять.",
+            "Ульф", "Ворота выбиты. Стены в дырах. Это не ремонт, это всё заново строить.",
+            "Сив", "Тут кровь на камнях. Старая. Много.",
+            "Гедрик", "Ничего не трогать, ни о чём не думать. Работаем. Топоры у костра, молот у верстака.",
+            "Гедрик", "Тото, обойди форт, глянь, что уцелело. И с ребятами поговори, они боятся.",
         } },
         { "night1", new[] {
-            Lead, "По местам! Мира, Сив, на стену. Бейте издалека.",
-            "Мира", "Вижу их. Пятеро... нет, шестеро.",
-            Lead, "Остальные со мной. Держать двор!",
+            "Мира", "Там! У дороги! Что-то бежит сюда!",
+            "Йоста", "Это что?.. Это что такое?!",
+            "Гедрик", "Не стоять! Берите что есть в руки! Держитесь вместе!",
         } },
         { "day2", new[] {
-            Lead, "Пережили. Первая ночь самая лёгкая, поверь старику.",
-            "Йоста", "Самая лёгкая? Я до сих пор рук не чувствую.",
-            "Сив", "Ночью над западным лесом что-то упало. С огнём, как звезда.",
-            Lead, "Чужаки. Их капсулы иногда проскальзывают сквозь Щит. Не наше дело.",
-            "Ульф", "Тото, глашатай что-то обронил у площадки дирижабля. Свёрток с печатью. Глянь, пока светло.",
+            "Йоста", "Мы живы? Мы правда живы?",
+            "Гедрик", "Живы. Пока что.",
+            "Брам", "Я ударил одну молотом. А она встала. Встала, Гедрик!",
+            "Сив", "Ночью над лесом на западе что-то упало. С огнём, как звезда.",
+            "Гедрик", "Никто туда не ходит. Нам бы стены удержать.",
+            "Ульф", "Тото, у площадки дирижабля глашатай что-то обронил. Свёрток с печатью. Глянь, вдруг там помощь.",
         } },
         { "letter", new[] {
             "Тото", "Добровольцев у Раскола не забирать. Дирижабль за ними не присылать. Вердан.",
-            Lead, "Вот и всё. Нас бросили. Как второй отряд. Как первый.",
-            "Брам", "Значит, держим форт для себя. А с Верданом сочтёмся, если доживём.",
-            "Мира", "Если доживём.",
+            "Йоста", "Нет... Нет, это ошибка. Они не могли.",
+            "Гедрик", "Могли. Мы для них просто руки. Дешёвые руки.",
+            "Мира", "Значит, брат тоже ждал этот дирижабль.",
+            "Брам", "Тогда держим стены для себя. Больше некому.",
         } },
         { "cell", new[] {
-            "Тото", "Ячейка гудит в руке. Оружие чужаков ожило.",
+            "Тото", "Эта штука гудит в руке. Тёплая. Кажется, она подходит к оружию чужаков.",
         } },
         { "night2", new[] {
-            Lead, "Их больше. Плевальщиков бейте издалека, у них мешок с ядом на спине!",
-            "Брам", "Пусть лезут. Молот соскучился.",
+            "Сив", "Их больше, чем вчера! Гораздо больше!",
+            "Ульф", "Одни плюются чем-то! Не подходите к зелёным!",
+            "Гедрик", "Ближе к стене! Спина к спине!",
+        } },
+        { "dragon", new[] {
+            "Йоста", "Что это над лесом?! Оно летит! Оно летит сюда!",
+            "Мира", "Прячьтесь! Под крышу! Все под крышу!",
         } },
         { "day3", new[] {
-            Lead, "Ночью из Раскола полезет что-то большое. Я такое видел. Тогда из всего отряда выжил я один.",
+            "Гедрик", "Ночью будет хуже. Я слышал, как оно ревело в Расколе. Что-то большое.",
             "Мира", "А если не удержим?",
-            Lead, "Тогда умрём под крышей, которую сами поставили. Тото, перекрой северные ворота всем, что есть.",
+            "Гедрик", "Тогда... Не знаю, девочка. Тото, помоги заколотить северные ворота. Брёвна там уже лежат.",
         } },
         { "final", new[] {
-            Lead, "Стоим до конца! За Густод, за Конт, да хоть за себя!",
-            "Брам", "За Густод!",
+            "Йоста", "Я не могу... Я не могу, у меня ноги не идут...",
+            "Брам", "Можешь. Встань рядом со мной. Просто стой рядом.",
+            "Гедрик", "Не разбегаться! Кто побежит, того поодиночке и сожрут!",
         } },
         { "ending", new[] {
-            Narr, "К рассвету от отряда почти никого не осталось. И тогда из тумана вышел корабль под знамёнами Протоса.",
+            Narr, "К рассвету от артели почти никого не осталось. И тогда из тумана вышел корабль под знамёнами Протоса.",
             "Капитан Протоса", "Вниз! Перебить тварей. Людей не трогать, они ещё пригодятся.",
         } },
         { "ending2", new[] {
-            "Капитан Протоса", "Чисто. Кто здесь старший?",
-            Lead, "Я. Спасибо, что подоспели. Без вас бы мы...",
-            "Капитан Протоса", "Не благодари. По закону князя весь Торн — беглые рабы Протоса. Сложить оружие.",
-            "Брам", "Мы добровольцы Конта! Нас прислал король Вердан!",
-            "Капитан Протоса", "Вердан сам отдал нам эту границу. Вместе со всеми, кто на ней стоит.",
+            "Капитан Протоса", "Чисто. Кто здесь главный?",
+            Lead, "Мы строители... Спасибо. Если бы не вы...",
+            "Капитан Протоса", "Не благодари. По закону князя весь Торн — беглые рабы Протоса. Бросить оружие.",
+            "Брам", "Мы люди короля Вердана! Нас прислал Конт!",
+            "Капитан Протоса", "Ваш король сам отдал нам эту границу. Вместе со всеми, кто на ней стоит.",
             "Тото", "Он знал. Он всё знал, когда сажал нас на дирижабль.",
             "Капитан Протоса", "Заковать. Всех, кто дышит.",
         } },
@@ -228,37 +244,37 @@ public class StoryDirector : MonoBehaviour
         } },
         // ответы на E (по этапам)
         { "q.herald.later", new[] { "Глашатай Вердана", "Не задерживай меня, доброволец. Дирижабль ждать не будет." } },
-        { "q.night.lead", new[] { Lead, "Не болтай. Руби!" } },
-        { "q.night", new[] { "", "Потом, Тото! Твари!" } },
-        { "q.landing", new[] { Lead, "Сначала послушаем глашатая. Вон он, у дирижабля." } },
-        { "q.tofort", new[] { Lead, "Идём в форт. Держись дороги, по ней ночью и полезут." } },
-        { "q.prep.done", new[] { Lead, "Неплохо для строителя. Ладно, по местам. Солнце уже садится." } },
-        { "q.prep", new[] { Lead, "Сначала дело. Брёвна, постройки, и познакомься с ребятами. Потом скажешь, встретим ночь." } },
-        { "q.day2.done", new[] { Lead, "Значит, нас списали в тот день, когда мы сели на дирижабль. Ладно. Готовимся к ночи." } },
-        { "q.day2", new[] { Lead, "Глашатай обронил свёрток у площадки дирижабля. Принеси, потом поговорим." } },
-        { "q.day3.done", new[] { Lead, "Ворота перекрыты. Больше ничего не успеем. По местам, и да хранит нас Щит." } },
-        { "q.day3", new[] { Lead, "Перекрой северные ворота. Баррикадой, частоколом, чем угодно. Ставь у самых ворот." } },
-        { "dead", new[] { Lead, "Держать строй! Не смотри на него. Смотри на тварей!" } },
+        { "q.night.lead", new[] { Lead, "Не сейчас, Тото! Бей их!" } },
+        { "q.night", new[] { "", "Тото, помоги! Они везде!" } },
+        { "q.landing", new[] { Lead, "Сначала послушай глашатая. Вон он, у дирижабля." } },
+        { "q.tofort", new[] { Lead, "Идём в форт, пока светло. Не отставай." } },
+        { "q.prep.done", new[] { Lead, "Хорошо сделано. Солнце садится... Давай встретим ночь вместе." } },
+        { "q.prep", new[] { Lead, "Сначала обойди форт и поговори с ребятами, им страшно. Потом приходи." } },
+        { "q.day2.done", new[] { Lead, "Значит, никто за нами не прилетит. Ладно. Готовимся к ночи." } },
+        { "q.day2", new[] { Lead, "Глянь свёрток у площадки дирижабля. Вдруг там хорошие вести." } },
+        { "q.day3.done", new[] { Lead, "Ворота закрыты. Больше ничего не успеем. Держись рядом, Тото." } },
+        { "q.day3", new[] { Lead, "Заколоти северные ворота. Брёвна лежат прямо у створок." } },
+        { "dead", new[] { Lead, "Нет! Нет... Не смотрите! Не останавливайтесь!" } },
     };
 
     // Разговоры между собой (днём, сами по себе)
     static readonly string[][] Banter =
     {
-        new[] { "Брам", "Ульф, ты брёвна вяжешь, как корзину плетёшь.", "Ульф", "Зато мои стены стоят. А твои гвозди гнутся от взгляда.", "Брам", "Гвозди тут ни при чём. Руки у тебя кривые." },
-        new[] { "Йоста", "Гедрик, а ты правда видел паладинов?", "Гедрик", "Один раз. Он шёл сквозь стаю тварей, как сквозь траву.", "Йоста", "А почему их к нам не пришлют?", "Гедрик", "Потому что мы дешевле, парень." },
-        new[] { "Мира", "Сив, сколько у тебя стрел?", "Сив", "Сорок. Если не мазать, хватит на ночь.", "Мира", "А если мазать?", "Сив", "Тогда до полуночи." },
-        new[] { "Ульф", "Старик, ты сказал, мы третий отряд. Что стало с первыми двумя?", "Гедрик", "Первый ушёл в Раскол за тварью и не вернулся. Второй ждал дирижабль.", "Ульф", "И?", "Гедрик", "И ждал." },
-        new[] { "Йоста", "Мира, научишь меня стрелять?", "Мира", "Научу. Доживём до утра, первый урок бесплатно." },
-        new[] { "Брам", "Сталь в здешних клинках дрянь. Кто их ковал?", "Гедрик", "Казна Конта. Самое дешёвое, что нашлось.", "Брам", "Узнаю нашего короля." },
-        new[] { "Сив", "Слышишь? Ветер с Раскола. Когда он так воет, ночью тварей будет много.", "Йоста", "Ты это сейчас придумала, чтобы меня напугать?", "Сив", "Немного." },
-        new[] { "Ульф", "Брам, если выберемся, что первым делом сделаешь?", "Брам", "Вернусь в Густод. Сяду у озера. И неделю не возьму в руки молот.", "Ульф", "Неделю ты не выдержишь.", "Брам", "Ладно. Три дня." },
-        new[] { "Мира", "Гедрик, ты ведь мог уйти. Почему остаёшься у Раскола?", "Гедрик", "Кто-то должен рассказывать новым, где у тварей голова. Иначе они не живут и одной ночи." },
+        new[] { "Брам", "Ульф, ты слышал ночью? Будто кто-то ходил по стене.", "Ульф", "Слышал. Я думал, это ты.", "Брам", "Я не вставал." },
+        new[] { "Йоста", "Гедрик, а ты раньше дрался с кем-нибудь?", "Гедрик", "С соседом за межу. Сорок лет назад. Он победил.", "Йоста", "Это не очень помогает.", "Гедрик", "Знаю, парень." },
+        new[] { "Мира", "Сив, сколько у тебя стрел?", "Сив", "Двадцать. Я считала три раза.", "Мира", "У меня пятнадцать. Давай не мазать." },
+        new[] { "Ульф", "Я нашёл в подвале чужие сапоги. Хорошие. Почти новые.", "Брам", "Не надевай.", "Ульф", "Почему?", "Брам", "Просто не надевай." },
+        new[] { "Йоста", "Мира, научишь меня стрелять?", "Мира", "Научу. Если доживём до утра." },
+        new[] { "Брам", "Клинки тут дрянь. Мягкое железо, гнётся.", "Гедрик", "Самое дешёвое, что было на складе. Как и мы.", "Брам", "Не говори так." },
+        new[] { "Сив", "Слышишь? Ветер с востока. Пахнет гарью.", "Йоста", "Перестань. Пожалуйста.", "Сив", "Прости." },
+        new[] { "Ульф", "Брам, если выберемся, что первым делом сделаешь?", "Брам", "Сяду у озера в Густоде. И неделю не возьму в руки молот.", "Ульф", "А я жене скажу, что она была права.", "Брам", "Вот это подвиг." },
+        new[] { "Мира", "Гедрик, мой брат был во втором отряде. Как думаешь, они ушли?", "Гедрик", "Думаю, ушли, девочка. Наверняка ушли.", "Мира", "Ты плохо врёшь." },
     };
 
     // Короткие выкрики в бою
-    static readonly string[] BarkFight = { "Ко мне, тварь!", "Держать строй!", "Получай!", "Слева заходят!", "Не пускай к воротам!", "Ещё одна!" };
-    static readonly string[] BarkArcher = { "Есть попадание!", "Вижу цель!", "Прикрываю!", "Отходите, стреляю!" };
-    static readonly string[] BarkProtos = { "За князя!", "Во имя Протоса!", "Сомкнуть щиты!" };
+    static readonly string[] BarkFight = { "Мама...", "Оно лезет!", "Бей его, бей!", "Слева! Слева!", "Я не умею!", "Тото, помоги!", "Уйди! Уйди!", "Держитесь вместе!" };
+    static readonly string[] BarkArcher = { "Попала? Я попала!", "Не берёт! Его стрела не берёт!", "Отойдите, я стреляю!", "Их слишком много!" };
+    static readonly string[] BarkProtos = { "За князя!", "Щиты!", "Добить!" };
 
     // Все реплики — озвучить заранее
     void PrepareVoices()
@@ -286,15 +302,17 @@ public class StoryDirector : MonoBehaviour
             if (v == null) continue;
             if (v.lines != null) foreach (string l in v.lines) add(v.displayName, l);
             string[] barks = v.role == VolunteerRole.Archer ? BarkArcher : v.role == VolunteerRole.Protos ? BarkProtos : BarkFight;
-            if (v.role != VolunteerRole.Herald) foreach (string l in barks) add(v.displayName, l);
+            if (v.role != VolunteerRole.Herald && v.chapter == 1) foreach (string l in barks) add(v.displayName, l);
+            if (IsSquad(v)) foreach (string l in BarkPanic) add(v.displayName, l);
         }
+        foreach (var kv in ScriptC2) for (int i = 0; i + 1 < kv.Value.Length; i += 2) add(kv.Value[i], kv.Value[i + 1]);
         Voice.Prepare(list);
     }
 
     // Сыграть разговор по сценарию (у каждого игрока свой, звучит сразу у всех)
     void Play(string key, bool nearOnly = false)
     {
-        if (!Script.TryGetValue(key, out string[] s)) return;
+        if (!Script.TryGetValue(key, out string[] s) && !ScriptC2.TryGetValue(key, out s)) return;
         PlayPairs(s, nearOnly);
     }
 
@@ -341,8 +359,25 @@ public class StoryDirector : MonoBehaviour
         }
         if (stage >= 0 && !storyOn && !toolsGiven && LocalHotbar != null) { toolsGiven = true; LocalHotbar.GiveAllBasic(); }
 
+        if (storyOn && !dragonShown && stage >= StNight1 && stage < StEnding && !CinematicOn && Time.frameCount % 15 == 0)
+            foreach (Enemy e in Enemy.All)
+                if (e != null && e.kind == EnemyKind.Dragon && e.Health > 0f && Vector3.Distance(e.transform.position, northGate) < 130f)
+                { dragonShown = true; PlayDragon(e); break; }
+
+        if (gateBarricade != null)
+        {
+            bool shut = storyOn && gateBuilt >= gateGoal && stage >= StDay3 && stage <= StFree;
+            if (gateBarricade.activeSelf != shut)
+            {
+                gateBarricade.SetActive(shut);
+                if (shut) CombatFx.Play(CombatFx.Snd.Clang, northGate, 0.8f, 0.8f);
+            }
+        }
+        if (stage >= C2Wake) UpdateC2Local();
+
         if (Net.IsHost && stage >= 0) HostUpdate();
     }
+    bool dragonShown, night2Dragon;
 
     void Begin()
     {
@@ -350,7 +385,7 @@ public class StoryDirector : MonoBehaviour
         if (EnemyManager.Instance != null) EnemyManager.Instance.autoWaves = !storyOn;
         if (storyOn && GameDirector.Instance != null) GameDirector.Instance.dayRealSeconds = 600f;
         PrepareVoices();
-        EnterStage(storyOn ? StIntro : StFree);
+        EnterStage(!storyOn ? StFree : StartChapter == 2 ? C2Wake : StIntro);
     }
 
     // ================= Смена этапа =================
@@ -385,18 +420,21 @@ public class StoryDirector : MonoBehaviour
                 Play("landing");
                 break;
             case StToFort: Play("tofort"); break;
-            case StPrep: Play("prep"); break;
-            case StNight1: Play("night1"); break;
+            case StPrep: PlayFortArrival(); break;
+            case StNight1: PlayNightfall("night1"); break;
             case StDay2: Play("day2"); break;
-            case StNight2: Play("night2"); break;
+            case StNight2: PlayNightfall("night2"); break;
             case StDay3: Play("day3"); break;
-            case StFinal: Play("final"); break;
+            case StFinal: PlayNightfall("final"); break;
             case StEnding:
                 if (!endingShown) PlayEnding();
                 break;
             case StFree:
                 if (storyOn) Toast("Оборона без конца: ночью набег, на рассвете подкрепление.");
                 if (storyOn && endingShown && protosShip != null) protosShip.Depart(30f);
+                break;
+            default:
+                if (s >= C2Wake) EnterLocalC2(s);
                 break;
         }
     }
@@ -410,11 +448,11 @@ public class StoryDirector : MonoBehaviour
         {
             case StIntro:
                 if (gd != null) gd.Paused = true;
-                foreach (Volunteer v in Volunteer.Roster) if (v != null && v.role != VolunteerRole.Protos) v.SetHidden(true);   // все ещё на борту
+                foreach (Volunteer v in Volunteer.Roster) if (v != null && v.chapter == 1 && v.role != VolunteerRole.Protos) v.SetHidden(true);   // все ещё на борту
                 break;
             case StLanding:
                 if (gd != null) gd.Paused = true;
-                foreach (Volunteer v in Volunteer.Roster) if (v != null && v.role != VolunteerRole.Protos) v.SetHidden(false);
+                foreach (Volunteer v in Volunteer.Roster) if (v != null && v.chapter == 1 && v.role != VolunteerRole.Protos) v.SetHidden(false);
                 break;
             case StToFort:
                 if (gd != null) gd.Paused = false;
@@ -433,7 +471,7 @@ public class StoryDirector : MonoBehaviour
                 banterNext = Time.time + 60f;
                 break;
             case StPrep:
-                builtBase = CountPieces(); built = 0; wood = 0;
+                built = 0; wood = 0;
                 break;
             case StNight1:
                 GuardAll();
@@ -447,7 +485,7 @@ public class StoryDirector : MonoBehaviour
                 if (em != null) em.SpawnCustomWave(6, 4, 2, 0);
                 break;
             case StDay3:
-                gateBase = CountNear(northGate, 14f); gateBuilt = 0;
+                gateBuilt = 0;
                 banterNext = Time.time + 50f;
                 break;
             case StFinal:
@@ -472,6 +510,7 @@ public class StoryDirector : MonoBehaviour
                 {
                     if (v == null) continue;
                     v.Peaceful = false;
+                    if (v.chapter != 1) continue;
                     if (v.role == VolunteerRole.Protos) v.SetHidden(true);
                     else if (!storyOn)
                     {
@@ -479,6 +518,9 @@ public class StoryDirector : MonoBehaviour
                         else v.TeleportToPost();
                     }
                 }
+                break;
+            default:
+                if (s >= C2Wake) EnterHostC2(s);
                 break;
         }
     }
@@ -511,7 +553,9 @@ public class StoryDirector : MonoBehaviour
                 }
                 break;
             case StPrep:
-                built = Mathf.Max(built, CountPieces() - builtBase);
+                foreach (Transform pl in Players())
+                    for (int i = 0; i < FortSpots.Length; i++)
+                        if ((built & (1 << i)) == 0 && Vector3.Distance(pl.position, FortSpots[i]) < 7f) { built |= 1 << i; syncTimer = 0f; }
                 break;
             case StDay2:
                 // капсула — не задание; но кто к ней подойдёт, того встретят твари, привлечённые огнём
@@ -531,8 +575,9 @@ public class StoryDirector : MonoBehaviour
                             break;
                         }
                 break;
-            case StDay3:
-                gateBuilt = Mathf.Max(gateBuilt, CountNear(northGate, 14f) - gateBase);
+            case StNight2:
+                // во вторую ночь из-за леса впервые прилетает дракон
+                if (!night2Dragon && Time.time - stageStart > 25f && EnemyManager.Instance != null) { night2Dragon = true; EnemyManager.Instance.SpawnDragon(); }
                 break;
             case StFinal:
             {
@@ -550,6 +595,9 @@ public class StoryDirector : MonoBehaviour
             }
             case StEnding:
                 HostEnding(Time.time - stageStart);
+                break;
+            default:
+                if (stage >= C2Wake) HostUpdateC2(Time.time - stageStart);
                 break;
         }
         HostBanter();
@@ -606,11 +654,16 @@ public class StoryDirector : MonoBehaviour
     static Volunteer barkWho;
     static float barkUntil;
 
-    public static void Bark(Volunteer v)
+    static readonly string[] BarkPanic = { "Помогите! Кто-нибудь!", "Я не могу! Не могу!", "Оно меня достало!", "Тото! Тото, сюда!" };
+
+    public static void Bark(Volunteer v) => Bark(v, false);
+
+    public static void Bark(Volunteer v, bool panic)
     {
-        if (Instance == null || v == null || v.IsDead || v.IsHidden || Time.time < barkReady) return;
+        if (Instance == null || v == null || v.IsDead || v.IsHidden) return;
+        if (Time.time < barkReady && !panic) return;
         if (Instance.currentLine != null) return;   // не перебиваем разговор
-        string[] pool = v.role == VolunteerRole.Archer ? BarkArcher : v.role == VolunteerRole.Protos ? BarkProtos : BarkFight;
+        string[] pool = panic ? BarkPanic : v.role == VolunteerRole.Archer ? BarkArcher : v.role == VolunteerRole.Protos ? BarkProtos : BarkFight;
         string line = pool[Random.Range(0, pool.Length)];
         barkReady = Time.time + 6f + Random.value * 4f;
         float d = Voice.Speak(v.displayName, line, v.transform);
@@ -657,7 +710,7 @@ public class StoryDirector : MonoBehaviour
             int n = 0;
             foreach (Volunteer v in Volunteer.Roster)
             {
-                if (v == null || v.role != VolunteerRole.Protos) continue;
+                if (v == null || v.role != VolunteerRole.Protos || v.chapter != 1) continue;
                 float a = n * 60f;
                 Vector3 land = courtyard + Quaternion.Euler(0f, a, 0f) * Vector3.forward * (4f + (n % 2) * 3f);
                 Vector3 from = new Vector3(land.x * 0.4f + ship.x * 0.6f, ship.y - 2f, land.z * 0.4f + ship.z * 0.6f);
@@ -684,7 +737,7 @@ public class StoryDirector : MonoBehaviour
             int n = 0;
             foreach (Volunteer v in Volunteer.Roster)
             {
-                if (v == null || v.role != VolunteerRole.Protos) continue;
+                if (v == null || v.role != VolunteerRole.Protos || v.chapter != 1) continue;
                 v.Peaceful = true;
                 float a = n * 60f + 30f;
                 v.post = courtyard + Quaternion.Euler(0f, a, 0f) * Vector3.forward * 6.5f;
@@ -714,6 +767,7 @@ public class StoryDirector : MonoBehaviour
                 if (v == null) break;
                 if (v.role != VolunteerRole.Herald) metMask |= 1 << v.npcId;
                 if (v.role == VolunteerRole.Herald && stage == StLanding) EnterStage(StToFort);
+                if (v.role == VolunteerRole.Goblin && stage == C2Cell && shpakTalkAt < 0f) shpakTalkAt = Time.time;
                 if (v == Leader() &&
                     ((stage == StPrep && PrepDone) || (stage == StDay2 && Day2Done) || (stage == StDay3 && Day3Done)))
                     if (GameDirector.Instance != null) GameDirector.Instance.SkipToDusk();
@@ -723,6 +777,9 @@ public class StoryDirector : MonoBehaviour
             case EvLetter: letter = true; break;
             case EvCell: cell = true; break;
             case EvContinue: if (stage == StEnding) EnterStage(StFree); break;
+            case EvGate: if (stage == StDay3) gateBuilt = gateGoal; break;
+            case EvChapter2: if (stage == StEnding || stage == StFree) EnterStage(C2Wake); break;
+            case EvC2: HandleC2Event(arg); break;
         }
         syncTimer = 0f;
     }
@@ -778,7 +835,7 @@ public class StoryDirector : MonoBehaviour
         cmm.RegisterNamedMessageHandler(MsgTalk, (sender, r) =>
         {
             r.ReadValueSafe(out int i);
-            if (!Net.IsHost) PlayBanter(i);
+            if (!Net.IsHost) PlayTalkCode(i);
         });
         cmm.RegisterNamedMessageHandler(MsgEv, (sender, r) =>
         {
@@ -814,6 +871,7 @@ public class StoryDirector : MonoBehaviour
 
     string QuestKey(Volunteer v)
     {
+        if (v.chapter == 2) return C2QuestKey(v);
         bool night = stage == StNight1 || stage == StNight2 || stage == StFinal;
         if (v.role == VolunteerRole.Herald) return stage == StLanding ? "herald" : "q.herald.later";
         if (night && storyOn) return v == Leader() ? "q.night.lead" : "q.night";
@@ -919,6 +977,10 @@ public class StoryDirector : MonoBehaviour
         public float length;
         public System.Action done;
         public float start;
+        public bool fadeIn, fadeOut;             // затемнение (только в самом начале и в самом конце главы)
+        public bool blendIn = true, blendOut = true;   // камера плавно уезжает от героя и возвращается к нему
+        public bool waitTalk;                    // ждать, пока договорят
+        public Vector3 fromPos; public Quaternion fromRot; public float fromFov = 60f;
         public CamKey K(float t, System.Func<Vector3> pos, System.Func<Vector3> look) { var k = new CamKey { t = t, pos = pos, look = look }; keys.Add(k); return k; }
         public void C(float t, System.Action act, bool must = false) { cues.Add(new Cue { t = t, act = act, must = must }); }
     }
@@ -927,10 +989,13 @@ public class StoryDirector : MonoBehaviour
     bool cinePanel;
     PlayerMovement frozen;
     Quaternion cineRot;
-    float cineFade;
+    float cineFade, cineBar = 1f;
+
+    const float Blend = 1.6f;
 
     void PlayCinematic(Cine c)
     {
+        if (cine != null) EndCinematic(true);
         if (cineCam == null)
         {
             GameObject go = new GameObject("CinematicCamera");
@@ -940,6 +1005,8 @@ public class StoryDirector : MonoBehaviour
             cineCam.fieldOfView = 46f;
         }
         Camera main = Camera.main;
+        if (main != null) { c.fromPos = main.transform.position; c.fromRot = main.transform.rotation; c.fromFov = main.fieldOfView; }
+        else c.blendIn = false;
         cineCam.depth = (main != null ? main.depth : 0f) + 10f;
         cineCam.enabled = true;
         cine = c;
@@ -947,9 +1014,9 @@ public class StoryDirector : MonoBehaviour
         cinePanel = Panels.Open("cinematic");
         frozen = PlayerHealth.Local != null ? PlayerHealth.Local.GetComponent<PlayerMovement>() : null;
         if (frozen != null) frozen.enabled = false;
-        lineQueue.Clear(); currentLine = null;
+        if (c.fadeIn) { lineQueue.Clear(); currentLine = null; }
         Vector3 p = c.keys[0].pos(), l = c.keys[0].look();
-        cineRot = Quaternion.LookRotation((l - p).sqrMagnitude > 0.01f ? l - p : Vector3.forward);
+        cineRot = c.blendIn ? c.fromRot : Quaternion.LookRotation((l - p).sqrMagnitude > 0.01f ? l - p : Vector3.forward);
         ApplyCine(0f, true);
     }
 
@@ -962,9 +1029,9 @@ public class StoryDirector : MonoBehaviour
         foreach (Cue q in cine.cues)
             if (!q.done && t >= q.t) { q.done = true; q.act(); }
         // кадры кончились, но реплика ещё звучит — ждём её (не дольше 10 секунд)
-        bool talking = currentLine != null || lineQueue.Count > 0;
+        bool talking = cine.waitTalk && (currentLine != null || lineQueue.Count > 0);
         if (t >= cine.length && (!talking || t >= cine.length + 10f)) { EndCinematic(false); return; }
-        ApplyCine(t, false);
+        ApplyCine(Mathf.Min(t, cine.length), false);
     }
 
     static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float u)
@@ -985,10 +1052,37 @@ public class StoryDirector : MonoBehaviour
         Vector3 l = CatmullRom(k0.look(), k1.look(), k2.look(), k3.look(), u);
         Quaternion want = Quaternion.LookRotation((l - p).sqrMagnitude > 0.01f ? l - p : cineCam.transform.forward);
         cineRot = snap ? want : Quaternion.Slerp(cineRot, want, 1f - Mathf.Exp(-5f * Time.deltaTime));
-        cineCam.transform.SetPositionAndRotation(p, cineRot);
-        // одно затемнение: в начале и в конце всей сценки
+        Quaternion rot = cineRot;
+        float fov = 46f;
         float len = cine.length;
-        cineFade = Mathf.Max(Mathf.Clamp01(1f - t / 1.2f), Mathf.Clamp01((t - (len - 1.2f)) / 1.2f));
+        // плавно от камеры героя в сценку...
+        if (cine.blendIn && t < Blend)
+        {
+            float b = Mathf.SmoothStep(0f, 1f, t / Blend);
+            p = Vector3.Lerp(cine.fromPos, p, b);
+            rot = Quaternion.Slerp(cine.fromRot, rot, b);
+            fov = Mathf.Lerp(cine.fromFov, fov, b);
+        }
+        // ...и из сценки обратно в глаза герою: игра продолжается без склейки
+        Camera main = PlayerCamMain();
+        if (cine.blendOut && main != null && t > len - Blend)
+        {
+            float b = Mathf.SmoothStep(0f, 1f, (t - (len - Blend)) / Blend);
+            p = Vector3.Lerp(p, main.transform.position, b);
+            rot = Quaternion.Slerp(rot, main.transform.rotation, b);
+            fov = Mathf.Lerp(fov, main.fieldOfView, b);
+        }
+        cineBar = Mathf.Min(cine.blendIn ? Mathf.Clamp01(t / Blend) : 1f, cine.blendOut ? Mathf.Clamp01((len - t) / Blend) : 1f);
+        cineCam.transform.SetPositionAndRotation(p, rot);
+        cineCam.fieldOfView = fov;
+        cineFade = Mathf.Max(cine.fadeIn ? Mathf.Clamp01(1f - t / 1.2f) : 0f, cine.fadeOut ? Mathf.Clamp01((t - (len - 1.2f)) / 1.2f) : 0f);
+    }
+
+    // Камера героя (не наша сценическая)
+    Camera PlayerCamMain()
+    {
+        Camera m = Camera.main;
+        return m != null && m != cineCam ? m : null;
     }
 
     void EndCinematic(bool skipped)
@@ -1017,26 +1111,79 @@ public class StoryDirector : MonoBehaviour
         Airship ship = airship;
         System.Func<Vector3> sp = () => ship != null ? ship.Position + Vector3.up * 4f : new Vector3(0f, 20f, -100f);
         Vector3 rift = new Vector3(0f, 0f, 160f);
-        var c = new Cine { length = 34f };
+        var c = new Cine { length = 34f, fadeIn = true, blendIn = false, blendOut = true };
         c.K(0f, () => new Vector3(-80f, 80f, -200f), () => rift);
         c.K(7f, () => new Vector3(-50f, 62f, -170f), () => rift + Vector3.up * 10f);
         c.K(13f, () => new Vector3(-20f, 48f, -140f), () => new Vector3(0f, 8f, 0f));
         c.K(19f, () => sp() + new Vector3(-34f, 2f, -18f), sp);
         c.K(25f, () => sp() + new Vector3(-16f, -2f, 18f), sp);
         c.K(30f, () => new Vector3(30f, 4f, -96f), sp);
-        c.K(34f, () => new Vector3(36f, 4.5f, -92f), () => sp() + Vector3.down * 3f);
+        c.K(34f, () => new Vector3(38f, 4f, -86f), () => padPoint + Vector3.up * 1.5f);
         string[] s = Script["intro"];
         c.C(0.8f, () => Say(s[0], s[1]));
         c.C(6.5f, () => Say(s[2], s[3]));
         c.C(13f, () => Say(s[4], s[5]));
         c.C(21f, () => Say(s[6], s[7]));
-        c.C(29f, () => Say(s[8], s[9]));
-        c.done = () =>
+        c.C(27f, () => Say(s[8], s[9]));
+        // высадка прямо во время пролёта: камера опускается к герою, и игра уже идёт
+        c.C(30.5f, () =>
         {
             if (airship != null) airship.Dock();
             TeleportLocal(padPoint);
             if (Net.IsHost && stage == StIntro) EnterStage(StLanding);
-        };
+        }, true);
+        PlayCinematic(c);
+    }
+
+    // Средняя точка живых тварей (куда смотреть камере)
+    Vector3 EnemyCenter(bool dragon)
+    {
+        Vector3 sum = Vector3.zero;
+        int n = 0;
+        foreach (Enemy e in Enemy.All)
+        {
+            if (e == null || e.Health <= 0f || (e.kind == EnemyKind.Dragon) != dragon) continue;
+            sum += e.transform.position; n++;
+        }
+        if (n > 0) return sum / n + Vector3.up * 1.2f;
+        return EnemyManager.Instance != null ? EnemyManager.Instance.spawnCenter + Vector3.up * 8f : new Vector3(0f, 0f, 180f);
+    }
+
+    // Пришли в форт: камера поднимается над развалинами и смотрит на Раскол, разговор продолжается уже в игре
+    void PlayFortArrival()
+    {
+        Vector3 c0 = courtyard;
+        var c = new Cine { length = 13f };
+        c.K(0f, () => c0 + new Vector3(10f, 3f, -16f), () => c0 + new Vector3(0f, 2f, 0f));
+        c.K(4f, () => c0 + new Vector3(16f, 9f, -4f), () => c0 + new Vector3(-6f, 1f, 14f));
+        c.K(8.5f, () => c0 + new Vector3(4f, 16f, 30f), () => new Vector3(0f, -5f, 180f));
+        c.K(13f, () => c0 + new Vector3(-6f, 8f, 6f), () => c0);
+        c.C(0.3f, () => Play("prep"));
+        PlayCinematic(c);
+    }
+
+    // Наступила ночь: твари вылезают из Раскола и бегут к форту
+    void PlayNightfall(string key)
+    {
+        var c = new Cine { length = 12f };
+        Vector3 wall = northGate + new Vector3(0f, 7f, 6f);
+        c.K(0f, () => wall + new Vector3(6f, 2f, -10f), () => wall + new Vector3(0f, -2f, 40f));
+        c.K(4f, () => new Vector3(-24f, 16f, 140f), () => EnemyCenter(false));
+        c.K(8f, () => EnemyCenter(false) + new Vector3(14f, 5f, -18f), () => EnemyCenter(false));
+        c.K(12f, () => wall + new Vector3(-4f, 1f, -14f), () => EnemyCenter(false));
+        c.C(2f, () => Play(key));
+        PlayCinematic(c);
+    }
+
+    // Прилетел дракон: камера летит за ним
+    void PlayDragon(Enemy d)
+    {
+        var c = new Cine { length = 9f };
+        System.Func<Vector3> dp = () => d != null ? d.transform.position + Vector3.up * 2f : EnemyCenter(true);
+        c.K(0f, () => northGate + new Vector3(0f, 9f, -8f), dp);
+        c.K(4f, () => dp() + new Vector3(-16f, 6f, -16f), dp);
+        c.K(9f, () => dp() + new Vector3(10f, 3f, -20f), dp);
+        c.C(0.5f, () => Play("dragon"));
         PlayCinematic(c);
     }
 
@@ -1045,7 +1192,7 @@ public class StoryDirector : MonoBehaviour
         Vector3 sum = Vector3.zero;
         int n = 0;
         foreach (Volunteer v in Volunteer.Roster)
-            if (v != null && v.role == VolunteerRole.Protos && !v.IsHidden) { sum += v.transform.position; n++; }
+            if (v != null && v.role == VolunteerRole.Protos && v.chapter == 1 && !v.IsHidden) { sum += v.transform.position; n++; }
         return n > 0 ? sum / n + Vector3.up * 1.2f : courtyard + Vector3.up * 1.5f;
     }
 
@@ -1056,7 +1203,7 @@ public class StoryDirector : MonoBehaviour
         if (ship != null) ship.Arrive(9f);
         System.Func<Vector3> sp = () => ship != null ? ship.Position : courtyard + Vector3.up * 18f;
         Vector3 c0 = courtyard;
-        var c = new Cine { length = EndingLength };
+        var c = new Cine { length = EndingLength, blendIn = true, blendOut = false, fadeOut = true, waitTalk = true };
         c.K(0f, () => c0 + new Vector3(-42f, 18f, -40f), sp);
         c.K(6f, () => c0 + new Vector3(-24f, 11f, -26f), sp);
         c.K(11f, () => c0 + new Vector3(-12f, 5f, -14f), () => Vector3.Lerp(sp(), ProtosCenter(), 0.6f));
@@ -1114,6 +1261,7 @@ public class StoryDirector : MonoBehaviour
         if (GameDirector.Instance != null && GameDirector.Instance.IsOver) return;
         GUI.depth = -100;
         Styles();
+        if (stage >= C2Wake) DrawC2Overlay();
 
         if (CinematicOn) { DrawCinematic(); return; }
         if (chapterOpen) { DrawChapter(); return; }
@@ -1178,7 +1326,7 @@ public class StoryDirector : MonoBehaviour
 
     void DrawCinematic()
     {
-        float bar = Screen.height * 0.12f;
+        float bar = Screen.height * 0.12f * cineBar;
         Hud.Fill(new Rect(0, 0, Screen.width, bar), Color.black);
         Hud.Fill(new Rect(0, Screen.height - bar, Screen.width, bar), Color.black);
         if (cineFade > 0.001f) Hud.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, cineFade));
@@ -1198,7 +1346,6 @@ public class StoryDirector : MonoBehaviour
         string readyHint = "подойди и нажми E. Ночь начнётся сразу";
         int en = EnemyManager.Instance != null ? EnemyManager.Instance.AliveCount : 0;
         PlayerHotbar hb = LocalHotbar;
-        bool axe = hb == null || hb.Has(Tool.Axe), hammer = hb == null || hb.Has(Tool.Hammer);
         switch (stage)
         {
             case StLanding:
@@ -1211,19 +1358,21 @@ public class StoryDirector : MonoBehaviour
                 g.Add(new Goal { text = "Иди в форт", hint = "по дороге к южным воротам", hasTarget = true, target = courtyard });
                 break;
             case StPrep:
-                if (!axe) g.Add(new Goal { text = "Найди топор", hint = "прошлые отряды бросили его у костра во дворе" });
-                g.Add(new Goal { text = "Наруби брёвен  " + Mathf.Min(wood, woodGoal) + " / " + woodGoal, hint = "топор — клавиша 3, руби деревья за стенами", done = wood >= woodGoal });
-                if (!hammer) g.Add(new Goal { text = "Найди молот", hint = "он лежит у верстака во дворе" });
-                g.Add(new Goal { text = "Залатай форт  " + Mathf.Min(built, buildGoal) + " / " + buildGoal, hint = "молот — клавиша 2, Tab — выбрать постройку", done = built >= buildGoal });
+            {
+                int next = -1;
+                for (int i = 0; i < FortSpots.Length; i++) if ((built & (1 << i)) == 0) { next = i; break; }
+                g.Add(new Goal { text = "Осмотри форт  " + Visited + " / " + FortSpots.Length, hint = next >= 0 ? "дальше: " + FortSpotNames[next] : "",
+                                 done = next < 0, hasTarget = next >= 0, target = next >= 0 ? FortSpots[next] + Vector3.up * 1.5f : courtyard });
                 g.Add(new Goal { text = "Познакомься с отрядом  " + Mathf.Min(MetCount, meetGoal) + " / " + meetGoal, hint = "подойди к любому и нажми E", done = MetCount >= meetGoal });
                 if (PrepDone) g.Add(new Goal { text = ready, hint = readyHint, hasTarget = leader != null, target = gp });
                 break;
+            }
             case StDay2:
                 g.Add(new Goal { text = "Подбери свёрток глашатая", hint = "у площадки дирижабля, к югу от форта", done = letter, hasTarget = !letter, target = letterPos + Vector3.up });
                 if (Day2Done) g.Add(new Goal { text = ready, hint = readyHint, hasTarget = leader != null, target = gp });
                 break;
             case StDay3:
-                g.Add(new Goal { text = "Перекрой северные ворота  " + Mathf.Min(gateBuilt, gateGoal) + " / " + gateGoal, hint = "ставь постройки у самых ворот", done = Day3Done, hasTarget = !Day3Done, target = northGate + Vector3.up });
+                g.Add(new Goal { text = "Заколоти северные ворота", hint = "подойди к воротам и нажми E", done = Day3Done, hasTarget = !Day3Done, target = northGate + Vector3.up });
                 if (Day3Done) g.Add(new Goal { text = ready, hint = readyHint, hasTarget = leader != null, target = gp });
                 break;
             case StNight1:
@@ -1235,9 +1384,14 @@ public class StoryDirector : MonoBehaviour
                 g.Add(new Goal { text = "Продержись  " + Mathf.FloorToInt(finalLeft / 60f) + ":" + Mathf.FloorToInt(finalLeft % 60f).ToString("00"), hint = "тварей: " + en });
                 g.Add(new Goal { text = "Береги отряд  " + SquadAlive + " / " + SquadTotal, hint = "" });
                 break;
+            default:
+                if (stage >= C2Wake) GoalsC2(g);
+                break;
         }
         return g;
     }
+
+    string StageTitle() => stage >= C2Wake ? C2StageName() : stage >= 0 && stage < StageNames.Length ? StageNames[stage] : "";
 
     static readonly string[] StageNames =
     {
@@ -1254,7 +1408,7 @@ public class StoryDirector : MonoBehaviour
         float H = 44f + goals.Count * 25f + (current >= 0 && !string.IsNullOrEmpty(goals[current].hint) ? 20f : 0f) + 26f;
         Hud.Fill(new Rect(x, y, W, H), new Color(0f, 0f, 0f, 0.42f), 10);
         Hud.Fill(new Rect(x, y, 4, H), new Color(0.95f, 0.72f, 0.3f, 0.9f), 2);
-        GUI.Label(new Rect(x + 14, y + 8, W - 24, 24), stage >= 0 && stage < StageNames.Length ? StageNames[stage] : "", cardTitle);
+        GUI.Label(new Rect(x + 14, y + 8, W - 24, 24), StageTitle(), cardTitle);
         float yy = y + 38f;
         for (int i = 0; i < goals.Count; i++)
         {
@@ -1441,6 +1595,7 @@ public class StoryDirector : MonoBehaviour
 
     void DrawChapter()
     {
+        if (stage >= C2Wake) { DrawChapter2(); return; }
         Hud.Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.02f, 0.02f, 0.03f, 0.92f));
         float W = Mathf.Min(720f, Screen.width - 40f), H = 430f;
         Rect p = new Rect((Screen.width - W) / 2f, (Screen.height - H) / 2f, W, H);
@@ -1450,12 +1605,24 @@ public class StoryDirector : MonoBehaviour
         GUI.Label(new Rect(p.x + 40, p.y + 96, W - 80, 120),
             "Тото Миссури выжил у Раскола. Король Вердан бросил отряд, а люди князя Протоса увозят выживших в плен.\n" +
             "В темнице он поклянётся: Вердан ответит за всех, кого бросил у разлома.\n\n" +
-            "Дальше — Глава 2: побег с гоблином Шпаком и скала Офелия (в следующих версиях).", body);
+            "Дальше — Глава 2: побег с гоблином Шпаком и скала Офелия.", body);
         GUI.Label(new Rect(p.x, p.y + 236, W, 24),
             "Выжило добровольцев: " + SquadAlive + " из " + SquadTotal + "     Записок найдено: " + LoreBook.Found.Count + " из " + LoreBook.Entries.Length, Hud.Center);
 
-        Rect b1 = new Rect(p.x + W / 2f - 250, p.yMax - 90, 240, 48);
-        Rect b2 = new Rect(p.x + W / 2f + 10, p.yMax - 90, 240, 48);
+        Rect b1 = new Rect(p.x + W / 2f - 345, p.yMax - 90, 220, 48);
+        Rect b2 = new Rect(p.x + W / 2f + 125, p.yMax - 90, 220, 48);
+        Rect b3 = new Rect(p.x + W / 2f - 110, p.yMax - 90, 220, 48);
+        if (Net.IsHost)
+        {
+            Hud.Fill(b3, b3.Contains(Event.current.mousePosition) ? new Color(1f, 0.82f, 0.4f) : new Color(0.9f, 0.62f, 0.22f), 8);
+            GUI.Label(b3, "Дальше: Глава 2 →", Hud.Center);
+            if (GUI.Button(b3, GUIContent.none, GUIStyle.none))
+            {
+                chapterOpen = false;
+                Panels.Close("chapter", true);
+                SendEvent(EvChapter2, 0);
+            }
+        }
         bool host = Net.IsHost;
         Hud.Fill(b1, host ? (b1.Contains(Event.current.mousePosition) ? new Color(0.95f, 0.75f, 0.3f) : new Color(0.75f, 0.55f, 0.2f)) : new Color(1f, 1f, 1f, 0.08f), 8);
         GUI.Label(b1, host ? "Остаться: оборона без конца" : "Решает тот, кто создал мир", Hud.Center);
@@ -1474,5 +1641,5 @@ public class StoryDirector : MonoBehaviour
             GameDirector.ReturnToMenu();
         }
         // у остальных игроков окно закроется само, когда хост выберет «остаться»
-        if (!host && stage == StFree) { chapterOpen = false; Panels.Close("chapter", true); }
+        if (!host && (stage == StFree || stage >= C2Wake)) { chapterOpen = false; Panels.Close("chapter", true); }
     }}

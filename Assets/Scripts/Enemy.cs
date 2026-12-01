@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum EnemyKind { Crawler, Runner, Brute, Spitter, Dragon }
+public enum EnemyKind { Crawler, Runner, Brute, Spitter, Dragon, Raider }
 
 // Каким движением ударили. Направление удара выбирается мышью (см. PlayerCombat).
 //   Slash — рубящий вбок, Chop — сверху вниз, Uppercut — снизу вверх, Thrust — выпад (колющий),
@@ -168,6 +168,9 @@ public partial class Enemy : MonoBehaviour
         int w = Mathf.Max(0, wave - 1);
         switch (k)
         {
+            case EnemyKind.Raider:   // морской захватчик (люди, не твари): прямой, с саблей
+                maxHealth = 70f + 6f * w; speed = 4.6f; playerDamage = 12f; buildingDamage = 10f; windUpTime = 0.45f;
+                attackRange = 1.8f; attackCooldown = 1.1f; bodyScale = 1f; aggroRange = 45f; knockScale = 1.1f; break;
             case EnemyKind.Runner:
                 maxHealth = 30f + 5f * w; speed = 6.5f; playerDamage = 7f; buildingDamage = 10f; windUpTime = 0.35f;
                 attackRange = 1.6f; attackCooldown = 0.7f; bodyScale = 0.75f; aggroRange = 28f; knockScale = 1.4f; break;

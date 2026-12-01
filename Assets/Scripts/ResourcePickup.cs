@@ -47,6 +47,16 @@ public class ResourcePickup : MonoBehaviour
         }
     }
 
+    static float dropDelay;
+
+    // Выброшено из сумки: не прилетает обратно сразу (пока не отойдёшь и не вернёшься)
+    public static void SpawnDropped(ResourceType type, int amount, Vector3 position)
+    {
+        dropDelay = 4f;
+        Spawn(type, amount, position);
+        dropDelay = 0f;
+    }
+
     // Насыпать ресурсы кучкой (до 5 штук, общая сумма = amount)
     public static void Spawn(ResourceType type, int amount, Vector3 position)
     {
@@ -92,7 +102,7 @@ public class ResourcePickup : MonoBehaviour
         ResourcePickup p = go.AddComponent<ResourcePickup>();
         p.type = type;
         p.amount = amount;
-        p.canCollectAt = Time.time + 0.8f;
+        p.canCollectAt = Time.time + 0.8f + dropDelay;
     }
 
     static Material MatFor(ResourceType t)

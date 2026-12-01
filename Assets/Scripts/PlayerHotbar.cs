@@ -35,23 +35,53 @@ public class PlayerHotbar : MonoBehaviour
         if (select) { Current = t; ShowTool(t); }
     }
 
+    // Оставить только эти вещи (Глава 2: всё отобрали в плену)
+    public void KeepOnly(params Tool[] keep)
+    {
+        for (int i = 0; i < owned.Length; i++) owned[i] = System.Array.IndexOf(keep, (Tool)i) >= 0;
+        if (keep.Length > 0) { Current = keep[0]; ShowTool(Current); }
+        else ShowTool((Tool)(-1));   // руки пустые (Глава 2: в темнице всё отобрали)
+    }
+
     // Режим «Оборона»: всё сразу (кроме бластера — его ещё надо найти)
     public void GiveAllBasic()
     {
         for (int i = 0; i < owned.Length; i++) if ((Tool)i != Tool.Blaster) owned[i] = true;
     }
 
-    void DropCurrent()
+    void DropCurrent() => Drop(Current);
+
+    // Взять в руку (из сумки)
+    public void Equip(Tool t) => Select(t);
+
+    public static string Describe(Tool t)
     {
+        switch (t)
+        {
+            case Tool.Sword: return "Простой клинок с королевского склада. Мягкое железо, но рубит.";
+            case Tool.Hammer: return "Молот строителя. Ставит и разбирает постройки, чинит стены.";
+            case Tool.Axe: return "Топор. Рубит деревья, а в крайнем случае и тварей.";
+            case Tool.Pickaxe: return "Кирка. Добывает камень и лайлилиум.";
+            case Tool.Bow: return "Охотничий лук. Стрелы лежат в сумке.";
+            case Tool.Staff: return "Посох с кристаллом лайлилиума. В нём живёт сила ядра.";
+            default: return "Оружие чужаков из капсулы Арканы. Работает от энергоячейки.";
+        }
+    }
+
+    public void Drop(Tool t)
+    {
+        if (!owned[(int)t]) return;
         int count = 0;
         foreach (bool b in owned) if (b) count++;
         if (count <= 1) { StoryDirector.Toast("Последнюю вещь не выбросить."); return; }
         if (PlayerCarry.Busy) return;
-        Tool t = Current;
         owned[(int)t] = false;
         ToolPickup.Drop(t, transform.position + transform.forward * 0.9f + Vector3.up * 1.3f, transform.forward * 3f + Vector3.up * 2f);
-        for (int i = 0; i < owned.Length; i++) if (owned[i]) { Current = (Tool)i; break; }
-        ShowTool(Current);
+        if (t == Current)
+        {
+            for (int i = 0; i < owned.Length; i++) if (owned[i]) { Current = (Tool)i; break; }
+            ShowTool(Current);
+        }
     }
 
     void Update()

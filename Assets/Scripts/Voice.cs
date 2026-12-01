@@ -39,6 +39,11 @@ public class Voice : MonoBehaviour
         { "Глашатай Вердана", new Profile(true, 0.9f) },
         { "Капитан Протоса", new Profile(true, 0.82f) },
         { "Солдат Протоса", new Profile(true, 0.88f) },
+        { "Стражник Протоса", new Profile(true, 0.85f) },
+        { "Шпак", new Profile(true, 1.3f) },
+        { "Ойген", new Profile(true, 0.78f) },
+        { "Лис", new Profile(true, 1.0f) },
+        { "Офелий", new Profile(true, 0.76f) },
     };
 
     static Profile ProfileOf(string who) => who != null && profiles.TryGetValue(who, out Profile p) ? p : new Profile(true, 0.95f);

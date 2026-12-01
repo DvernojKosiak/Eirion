@@ -18,7 +18,7 @@ public class BuildingManager : MonoBehaviour
 
     const ulong NoOne = Net.NoOne;
     const string MsgPlaceReq = "E.placeReq", MsgDismReq = "E.dismReq", MsgPickReq = "E.pickReq", MsgNodeReq = "E.nodeReq";
-    const string MsgPlace = "E.place", MsgRemove = "E.remove", MsgGive = "E.give", MsgNodeHit = "E.nodeHit", MsgSync = "E.sync", MsgFall = "E.fall", MsgHp = "E.hp", MsgRepairReq = "E.repReq";
+    const string MsgPlace = "E.place", MsgRemove = "E.remove", MsgGive = "E.give", MsgNodeHit = "E.nodeHit", MsgSync = "E.sync", MsgFall = "E.fall", MsgHp = "E.hp", MsgRepairReq = "E.repReq", MsgCutReq = "E.cutReq";
 
     int nextId = 100000; // номера для новых деталей (детали сцены — от 1)
     bool stabilityDirty;
@@ -75,6 +75,15 @@ public class BuildingManager : MonoBehaviour
     public static void RequestDismantle(BuildPiece piece) => SendIdRequest(piece == null ? 0 : piece.netId, MsgDismReq, id => Instance.ServerRemove(id, true, Net.LocalId));
     public static void RequestPickUp(BuildPiece piece) => SendIdRequest(piece == null ? 0 : piece.netId, MsgPickReq, id => Instance.ServerPickUp(id, Net.LocalId));
     public static void RequestHitNode(ResourceNode node) => SendIdRequest(node == null ? 0 : node.netId, MsgNodeReq, id => Instance.ServerHitNode(id, Net.LocalId));
+
+    // Удар мечом (или чем угодно, кроме молота) по постройке: немного урона. Крепость (locked) не трогаем
+    public const float SwordBuildDamage = 22f;
+    public static void RequestCut(BuildPiece piece) => SendIdRequest(piece == null ? 0 : piece.netId, MsgCutReq, id => Instance.ServerCut(id));
+
+    void ServerCut(int id)
+    {
+        if (BuildPiece.ById.TryGetValue(id, out BuildPiece p) && p != null && !p.locked) Damage(p, SwordBuildDamage);
+    }
 
     static void SendIdRequest(int id, string msg, System.Action<int> asHost)
     {
@@ -155,6 +164,7 @@ public class BuildingManager : MonoBehaviour
             r.ReadValueSafe(out int id); r.ReadValueSafe(out float hp);
             if (!Net.IsHost && BuildPiece.ById.TryGetValue(id, out BuildPiece p)) p.SetHealth(hp);
         });
+        cmm.RegisterNamedMessageHandler(MsgCutReq, (sender, r) => { r.ReadValueSafe(out int id); if (Net.IsHost && !IsLocked(id)) ServerCut(id); });
         cmm.RegisterNamedMessageHandler(MsgRepairReq, (sender, r) => { r.ReadValueSafe(out int id); if (Net.IsHost) ServerRepair(id); });
         cmm.RegisterNamedMessageHandler(MsgFall, (sender, r) => { r.ReadValueSafe(out int id); if (!Net.IsHost) LocalFall(id); });
         cmm.RegisterNamedMessageHandler(MsgGive, (sender, r) => { r.ReadValueSafe(out int idx); LocalGivePiece(idx); });

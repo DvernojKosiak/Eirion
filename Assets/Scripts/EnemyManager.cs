@@ -228,7 +228,7 @@ public class EnemyManager : MonoBehaviour
         if (bodyMaterial == null || k == EnemyKind.Crawler) return bodyMaterial;
         if (kindMats.TryGetValue(k, out Material m) && m != null) return m;
         m = new Material(bodyMaterial);
-        Color c = k == EnemyKind.Dragon ? new Color(0.2f, 0.06f, 0.05f) : k == EnemyKind.Runner ? new Color(0.25f, 0.08f, 0.1f) : k == EnemyKind.Brute ? new Color(0.12f, 0.09f, 0.08f) : new Color(0.12f, 0.2f, 0.1f);
+        Color c = k == EnemyKind.Raider ? new Color(0.16f, 0.2f, 0.3f) : k == EnemyKind.Dragon ? new Color(0.2f, 0.06f, 0.05f) : k == EnemyKind.Runner ? new Color(0.25f, 0.08f, 0.1f) : k == EnemyKind.Brute ? new Color(0.12f, 0.09f, 0.08f) : new Color(0.12f, 0.2f, 0.1f);
         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
         kindMats[k] = m;
         return m;

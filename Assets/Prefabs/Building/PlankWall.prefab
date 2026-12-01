@@ -112,7 +112,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &1765484485216967805
+--- !u!1 &1992560427677432034
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -120,9 +120,69 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 970807111963361089}
-  - component: {fileID: 2878702026544379210}
-  - component: {fileID: 8111821249347802774}
+  - component: {fileID: 7506259248220285337}
+  - component: {fileID: 2187270804721100212}
+  m_Layer: 0
+  m_Name: PlankWall
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7506259248220285337
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992560427677432034}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 993586280813017614}
+  - {fileID: 5886014004888897076}
+  - {fileID: 1051124134202519668}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2187270804721100212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992560427677432034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7defc8f372453e4b94600186204aa8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BuildPiece
+  pieceId: PlankWall
+  netId: 0
+  displayName: "\u0421\u0442\u0435\u043D\u0430 \u0438\u0437 \u0434\u043E\u0441\u043E\u043A"
+  category: "\u0414\u0435\u0440\u0435\u0432\u043E"
+  maxHealth: 250
+  size: {x: 4, y: 3, z: 0.3}
+  costTypes: 02000000i
+  costAmounts: 04000000i
+  requiredStation: 1
+  station: 0
+  buildable: 1
+  village: 0
+  locked: 0
+--- !u!1 &2706377867129573019
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1051124134202519668}
+  - component: {fileID: 7765638712417670326}
+  - component: {fileID: 8591059255344329955}
   m_Layer: 0
   m_Name: Cube
   m_TagString: Untagged
@@ -130,13 +190,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &970807111963361089
+--- !u!4 &1051124134202519668
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1765484485216967805}
+  m_GameObject: {fileID: 2706377867129573019}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 1.9, y: 1.5, z: 0}
@@ -145,21 +205,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7506259248220285337}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &2878702026544379210
+--- !u!33 &7765638712417670326
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1765484485216967805}
+  m_GameObject: {fileID: 2706377867129573019}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &8111821249347802774
+--- !u!23 &8591059255344329955
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1765484485216967805}
+  m_GameObject: {fileID: 2706377867129573019}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -202,7 +262,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &1992560427677432034
+--- !u!1 &8212959548623546869
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -210,69 +270,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 7506259248220285337}
-  - component: {fileID: 2187270804721100212}
-  m_Layer: 0
-  m_Name: PlankWall
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7506259248220285337
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1992560427677432034}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 993586280813017614}
-  - {fileID: 232473965346725420}
-  - {fileID: 970807111963361089}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2187270804721100212
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1992560427677432034}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d7defc8f372453e4b94600186204aa8a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BuildPiece
-  pieceId: PlankWall
-  netId: 0
-  displayName: "\u0421\u0442\u0435\u043D\u0430 \u0438\u0437 \u0434\u043E\u0441\u043E\u043A"
-  category: "\u0414\u0435\u0440\u0435\u0432\u043E"
-  maxHealth: 250
-  size: {x: 4, y: 3, z: 0.3}
-  costTypes: 02000000i
-  costAmounts: 04000000i
-  requiredStation: 1
-  station: 0
-  buildable: 1
-  village: 0
-  locked: 0
---- !u!1 &8839905001514189978
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 232473965346725420}
-  - component: {fileID: 7748624377017989678}
-  - component: {fileID: 7975260189433579236}
+  - component: {fileID: 5886014004888897076}
+  - component: {fileID: 8349942890552209177}
+  - component: {fileID: 412566910488333518}
   m_Layer: 0
   m_Name: Cube
   m_TagString: Untagged
@@ -280,13 +280,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &232473965346725420
+--- !u!4 &5886014004888897076
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8839905001514189978}
+  m_GameObject: {fileID: 8212959548623546869}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -1.9, y: 1.5, z: 0}
@@ -295,21 +295,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7506259248220285337}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &7748624377017989678
+--- !u!33 &8349942890552209177
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8839905001514189978}
+  m_GameObject: {fileID: 8212959548623546869}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &7975260189433579236
+--- !u!23 &412566910488333518
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8839905001514189978}
+  m_GameObject: {fileID: 8212959548623546869}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1

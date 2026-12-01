@@ -171,6 +171,14 @@ public class GameDirector : MonoBehaviour
         syncTimer = 0f;
     }
 
+    // Поставить время суток (только хост; для глав сюжета)
+    public void SetHour(float h)
+    {
+        if (!Net.IsHost) return;
+        Hour = Mathf.Repeat(h, 24f);
+        syncTimer = 0f;
+    }
+
     public float SecondsUntilNight => IsNight ? 0f : (20f - Hour) * dayRealSeconds / 14f;
     public float SecondsUntilDawn => !IsNight ? 0f : ((Hour >= 20f ? 30f - Hour : 6f - Hour)) * nightRealSeconds / 10f;
 

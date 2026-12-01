@@ -473,6 +473,8 @@ public class PlayerCombat : MonoBehaviour
             Rigidbody body = h.collider.attachedRigidbody;
             if (body != null && !body.isKinematic) { body.AddForce(motion.normalized * 4f, ForceMode.VelocityChange); continue; }
             if (Mathf.Abs(h.normal.y) > 0.55f) continue;  // пол — скользит
+            BuildPiece piece = h.collider.GetComponentInParent<BuildPiece>();
+            if (piece != null && !piece.locked) BuildingManager.RequestCut(piece);   // мечом постройку можно рубить (медленно)
             HitWall(h.point);
             return true;
         }
